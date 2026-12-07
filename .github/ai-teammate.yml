@@ -3,8 +3,7 @@
 # Installs dependencies on the teammate's machine so the quick checks can run.
 setup: if [ -f package-lock.json ]; then npm ci; else echo "No package-lock.json yet"; fi
 
-# The quick checks feature-flow runs after every ticket.
-commands: .github/ai-teammate/commands.md
+# The checks and where they run are in .github/ai-teammate/commands.md.
 
 # The workflows that must be green before the PR is marked ready.
 checks:
