@@ -1,0 +1,15 @@
+# Settings for the AI teammate (github.com/hamilton-sky/ai-teammate).
+
+# Installs dependencies on the teammate's machine so the quick checks can run.
+setup: if [ -f package-lock.json ]; then npm ci; else echo "No package-lock.json yet"; fi
+
+# The quick checks feature-flow runs after every ticket.
+commands: .github/ai-teammate/commands.md
+
+# The workflows that must be green before the PR is marked ready.
+checks:
+  - CI
+
+# How long to wait for CI, in minutes, and how many times to try fixing it.
+wait-minutes: 30
+fix-rounds: 2
