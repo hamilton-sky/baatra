@@ -1,0 +1,56 @@
+# Lint, build and unit tests for every pull request and every push to main.
+# The AI teammate waits for this workflow (see .github/ai-teammate.yml).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there an app yet?
+        id: app
+        run: |
+          if [ -f package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No package.json yet, so there is nothing to lint, build or test."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.present == 'true'
+        with:
+          # 22.6 or later: the tests use --experimental-strip-types.
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: steps.app.outputs.present == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.app.outputs.present == 'true'
+        run: npm run lint
+
+      - name: Build
+        if: steps.app.outputs.present == 'true'
+        run: npm run build
+
+      - name: Unit tests
+        if: steps.app.outputs.present == 'true'
+        run: node --experimental-strip-types --experimental-test-module-mocks --no-warnings --test tests/*.test.ts
