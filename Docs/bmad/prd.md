@@ -145,11 +145,11 @@ The three proxy metrics for searcher-side health:
 
 ### Project-Type Overview
 
-baatra is a server-rendered multi-page web application built on Next.js App Router with SSR as the default. No browser-side API calls. Every page — listing, search results, business detail — arrives from the server fully rendered. This aligns with Netfree technical constraints, improves performance on filtered connections, and simplifies RTL layout management.
+baatra is a single-page web application: a React (Vite) frontend that talks only to baatra's own NestJS backend API. The browser never calls an external service (Supabase, Claude, WhatsApp, hebcal) directly; NestJS makes every such call. This aligns with Netfree technical constraints and keeps all keys on the server. (Stack decision 2026-12-13: replaces the earlier Next.js App Router / SSR plan.)
 
 ### Technical Architecture Considerations
 
-- **Rendering:** SSR-first via Next.js App Router. Static generation where appropriate (e.g., category/city index pages). No client-side API calls to external services.
+- **Rendering:** Client-side rendering (React SPA). NestJS serves the SPA shell and injects per-route head tags (title, Hebrew meta description, Open Graph, JSON-LD) into the initial HTML so WhatsApp previews and crawlers see them. Category/city pages may be pre-rendered at build time later if SEO needs it. The browser calls only the NestJS API.
 - **Shabbat hours:** "Open now" filter computed server-side from static business hours. Erev Shabbat closing times calculated dynamically using hebcal. No real-time requirements in Phase 1.
 
 ### Browser Support Matrix
@@ -482,7 +482,7 @@ The fifth listing: an image that looks like it might contain a person in the bac
 ### Performance
 
 - **NFR-P1:** Page LCP (Largest Contentful Paint) < 2.5 seconds on a standard connection; must be validated on an actual Netfree-filtered connection before Phase 1 launch — filtered connections can be slower than standard broadband
-- **NFR-P2:** Search results page renders within 2 seconds server-side (SSR — no client-side waterfall)
+- **NFR-P2:** Search results appear within 2 seconds of the request: the search API responds in under 1 second and the page needs a single API call for its initial data (no request waterfall)
 - **NFR-P3:** All listing images stored in Supabase Storage and served via its built-in Cloudflare CDN. Maximum uploaded image size: 2MB; served size target: < 300KB
 - **NFR-P4:** Admin review queue loads within 3 seconds for up to 200 pending listings
 
@@ -513,7 +513,7 @@ The fifth listing: an image that looks like it might contain a person in the bac
 
 ### Reliability
 
-- **NFR-R1:** Target uptime: 99.5% monthly (covered by Vercel + Supabase SLAs — no additional infrastructure required)
+- **NFR-R1:** Target uptime: 99.5% monthly (frontend host, NestJS host and Supabase SLAs; hosting providers to be chosen)
 - **NFR-R2:** WhatsApp notification failure (360dialog or Twilio outage) must not block listing approval — admin can approve; notification is retried asynchronously
 - **NFR-R3:** If hebcal/API is unavailable, listing page shows static business hours only — no error state shown to the searcher, no page failure
 

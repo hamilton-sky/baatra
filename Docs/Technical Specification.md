@@ -204,17 +204,19 @@ Vision AI scans uploaded images and flags anything potentially non-compliant for
 
 ## 5. Technical Stack
 
+> **Stack decision (2026-12-13):** the product is built as a plain React (Vite) frontend with a NestJS backend, replacing the earlier Next.js full-stack plan (App Router, Server Actions, Vercel). Supabase, Claude, hebcal, WhatsApp and Stripe/iCount choices are unchanged.
+
 | Component | Choice | Notes |
 | :--- | :--- | :--- |
-| **Frontend** | Next.js + Tailwind CSS | SSR required for SEO |
-| **Backend** | Next.js API Routes + Server Actions | All API calls server-side only — never from the browser. Required for Netfree compatibility. |
+| **Frontend** | React (Vite SPA) + Tailwind CSS | Client-rendered. Calls only our own NestJS API. SEO head tags are injected by the backend (see SEO section). |
+| **Backend** | NestJS (TypeScript, REST API) | All calls to external services (Supabase, Claude, WhatsApp, hebcal, Stripe) happen in NestJS — never from the browser. Required for Netfree compatibility. |
 | **Database** | Supabase (PostgreSQL + pgvector) | Handles relational data and vector search in one service |
 | **File storage** | Supabase Storage | Ad images |
 | **AI** | Claude Sonnet (Vision + Text) | Via Anthropic SDK directly |
 | **Shabbat times** | `@hebcal/core` + Hebcal API | Sunset calculations per city. Do not hardcode Friday hours. |
 | **WhatsApp** | 360dialog or Twilio | 360dialog preferred for Israeli market |
 | **Payments** | Stripe + iCount | Stripe for subscriptions; iCount for Israeli tax invoicing |
-| **Hosting** | Vercel | |
+| **Hosting** | Static host/CDN for the React build + a Node host for NestJS | Provider not chosen yet. Serving both from one domain (NestJS serving the built SPA) keeps the browser on a single origin. |
 | **Monitoring** | Basic logging initially | Add structured observability when agents grow in complexity |
 
 ### Admin Review Dashboard
@@ -253,7 +255,7 @@ This keeps the owner experience simple (send a photo, done) while giving the adm
 
 ### SEO & AEO Technical Requirements
 
-Every page must include the following — generated server-side by Next.js:
+Every page must include the following in its **initial HTML response**. Because the React app is client-rendered, NestJS serves the SPA's `index.html` and injects per-route head tags (title, meta description, Open Graph, JSON-LD) built from listing data before sending it. WhatsApp link previews and most crawlers do not run JavaScript, so these tags must never depend on client-side rendering:
 
 - **Schema.org `LocalBusiness` JSON-LD** on every business listing page (name, category, city, neighborhood, phone, hours, image)
 - **`datePublished` and `dateModified`** meta tags on all pages — required for AI citation ranking (content recency is a primary signal for ChatGPT, Perplexity, and Google AI Overviews)
@@ -263,16 +265,18 @@ Every page must include the following — generated server-side by Next.js:
 
 Category + city pages (e.g., `/bnei-brak/cleaning`) must be structured as answer-first content: the H1/H2 poses the search question, the first paragraph answers it directly. This is the AEO (Answer Engine Optimization) pattern required for citation by AI search tools.
 
-No manual authoring required — all structured data and meta tags are auto-generated from listing data at render time.
+No manual authoring required — all structured data and meta tags are auto-generated from listing data when NestJS serves the page.
+
+**Trade-off of the SPA choice:** page body content (headings, answer-first paragraphs, listing text) is rendered in the browser, so crawlers that do not execute JavaScript see only the injected head tags. If AEO/SEO results fall short, the fallback is to pre-render the category + city pages at build time or move the public pages to server rendering.
 
 ### Architecture Principle
 
-The browser never calls external APIs directly. All requests flow through the Next.js server layer. This is not optional — it is required for the product to work on Netfree-filtered connections.
+The browser never calls external APIs directly. All requests flow through the NestJS API. This is not optional — it is required for the product to work on Netfree-filtered connections.
 
 ```
-Browser → Next.js Server → Claude API
-                        → Supabase
-                        → WhatsApp API
+Browser (React SPA) → NestJS API → Claude API
+                                → Supabase
+                                → WhatsApp API
 ```
 
 ---
@@ -301,7 +305,7 @@ For the product to be accessible to the Haredi market by default (not just via p
 
 | Phase | Timeline | Focus |
 | :--- | :--- | :--- |
-| **1 — Directory** | Months 1–2 | **Foundational setup first:** Next.js + Supabase project scaffold, PostgreSQL schema, RTL-native component library, Vercel deployment pipeline, Netfree submission. Then: WhatsApp bot (Q&A only), business listing page, Call/WhatsApp/Waze buttons, admin review dashboard. No AI. Validate that businesses register and users use it. |
+| **1 — Directory** | Months 1–2 | **Foundational setup first:** React (Vite) + NestJS + Supabase project scaffold, PostgreSQL schema, RTL-native component library, deployment pipeline for the frontend and the NestJS API, Netfree submission. Then: WhatsApp bot (Q&A only), business listing page, Call/WhatsApp/Waze buttons, admin review dashboard. No AI. Validate that businesses register and users use it. |
 | **2 — Search + AI** | Months 3–4 | Semantic search (pgvector), Claude Vision pre-fill on admin dashboard, AI modesty pre-filter, zero-results notification dispatch. |
 | **3 — Monetization + Intelligence** | Months 5–6 | Tier 1 billing (Stripe + iCount), image gallery, top-of-category placement, analytics dashboard, community vouching. |
 | **4 — AI Concierge** | Year 2 | Conversational search with RAG, intent-based search, latent category tagging, owner-side OCR shortcut. |

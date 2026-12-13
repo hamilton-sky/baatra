@@ -14,6 +14,8 @@ source_verification: true
 
 # Research Report: technical
 
+> **Note (2026-12-13):** written for the earlier Next.js + Vercel plan. The stack is now React (Vite) + NestJS; see the Technical Stack section of `Docs/Technical Specification.md`. Kept as a historical record.
+
 **Date:** 2026-04-30
 **Author:** yafit
 **Research Type:** technical
