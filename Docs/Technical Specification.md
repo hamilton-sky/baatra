@@ -261,13 +261,30 @@ Every page must include the following in its **initial HTML response**. Because 
 - **`datePublished` and `dateModified`** meta tags on all pages — required for AI citation ranking (content recency is a primary signal for ChatGPT, Perplexity, and Google AI Overviews)
 - **Open Graph tags** (`og:title`, `og:description`, `og:image`) on all pages — required for WhatsApp link previews and AI social trust signals
 - **Hebrew meta descriptions** on all business and category pages
-- **robots.txt** open to all crawlers — no blocking
+- **robots.txt** open to all crawlers, including AI crawlers (e.g. `GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `ClaudeBot`, `Google-Extended`) — no blocking
+- **sitemap.xml** listing every public business page and every category + city page, with `lastmod` from `dateModified`, regenerated when listings change
 
 Category + city pages (e.g., `/bnei-brak/cleaning`) must be structured as answer-first content: the H1/H2 poses the search question, the first paragraph answers it directly. This is the AEO (Answer Engine Optimization) pattern required for citation by AI search tools.
 
 No manual authoring required — all structured data and meta tags are auto-generated from listing data when NestJS serves the page.
 
-**Trade-off of the SPA choice:** page body content (headings, answer-first paragraphs, listing text) is rendered in the browser, so crawlers that do not execute JavaScript see only the injected head tags. If AEO/SEO results fall short, the fallback is to pre-render the category + city pages at build time or move the public pages to server rendering.
+#### Pre-rendering public pages (required before launch)
+
+Many search and AI crawlers do not run JavaScript, so a client-rendered page would show them an empty body. The public pages are therefore **pre-rendered to static HTML** while keeping the Vite React + NestJS stack:
+
+- **Which pages:** homepage, every category + city page (e.g. `/bnei-brak/cleaning`) and every approved business page. Search results, the owner dashboard and `/admin/*` stay client-rendered and are not indexed.
+- **How:** the same React components are rendered to HTML with `react-dom/server` by a NestJS pre-render job. The HTML (body + head tags) is stored and served by NestJS; React then hydrates it in the browser, so the page still behaves as the SPA.
+- **When:** a business page and the category + city pages it appears on are re-rendered when the listing is approved, edited or removed. All pages are re-rendered on each deploy and nightly (Erev Shabbat times change weekly).
+- **Check:** fetching any public page with JavaScript disabled (e.g. `curl`) returns the business name, category, city, phone, hours, the answer-first copy and the Q&A section in the HTML.
+
+#### AEO content rules
+
+AI answer engines quote pages that state facts plainly. Every public page follows these rules, generated from listing data with no manual writing:
+
+- **Clear factual copy:** short Hebrew sentences that state who, what, where and when (e.g. "X is a cleaning service in Bnei Brak, Ramat Elchanan neighborhood, open Sunday–Thursday 08:00–18:00"). No marketing filler.
+- **Short Q&A section** on each business page and each category + city page: 3–5 questions people actually ask ("When does it close on Erev Shabbat?", "Which neighborhood is it in?", "How many cleaning services are in Bnei Brak?"), each answered in one or two sentences. Marked up with Schema.org `FAQPage` JSON-LD that matches the visible text exactly.
+- **Structured data:** `LocalBusiness` (or the closest subtype, e.g. `HomeAndConstructionBusiness`) per business with `name`, `address` (city + neighborhood), `telephone`, `openingHoursSpecification`, `image`, `areaServed`; `ItemList` on category + city pages; `BreadcrumbList` on all public pages. Structured data must match what is visible on the page.
+- **Freshness:** visible "last updated" date on every page, matching `dateModified`.
 
 ### Architecture Principle
 

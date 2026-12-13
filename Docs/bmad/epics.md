@@ -44,7 +44,10 @@ FR24: Every business listing page includes Schema.org LocalBusiness structured d
 FR25: Every page includes Open Graph tags (og:title, og:description, og:image) and a Hebrew meta description
 FR26: Every page exposes datePublished and dateModified meta values
 FR27: Category + city pages (e.g., /bnei-brak/cleaning) use answer-first content pattern: H2 poses search question, first paragraph answers directly
-FR28: robots.txt allows all crawlers with no exclusions
+FR28: robots.txt allows all crawlers with no exclusions, AI crawlers included
+FR39: Public pages (homepage, category + city, business) pre-rendered to static HTML, re-rendered on listing change; readable without JavaScript (pre-launch)
+FR40: Short Q&A section with matching FAQPage JSON-LD on business and category + city pages
+FR41: sitemap.xml lists all public business and category + city pages with lastmod
 FR29: All calls to external APIs (WhatsApp, image storage, Shabbat times) are made server-side only — no browser-to-external-API communication
 FR30: All UI is in Hebrew with full RTL layout; dir="rtl" applied at component level, not only on body
 FR31: Business owner can set a per-business Erev Shabbat offset in minutes (e.g., 40, 60, or 90 minutes before sunset)
@@ -168,6 +171,9 @@ FR25: Epic 2 — Open Graph tags + Hebrew meta description
 FR26: Epic 2 — datePublished / dateModified meta
 FR27: Epic 2 — Answer-first content on category+city pages
 FR28: Epic 2 — robots.txt open to all crawlers
+FR39: Epic 2 — Pre-rendered public pages
+FR40: Epic 2 — Q&A sections + FAQPage JSON-LD
+FR41: Epic 2 — sitemap.xml
 FR29: Epic 1 — Server-side-only API calls (architectural constraint, enforced from day 1)
 FR30: Epic 1 — Hebrew RTL at component level (dir="rtl" on components, not only body)
 FR31: Epic 1 — Per-business Erev Shabbat offset (minutes before sunset)
@@ -187,7 +193,7 @@ Business owner can register via web form, receive WhatsApp notifications, be rev
 
 ### Epic 2: Community Searcher — Search & Discovery
 Community member can search by city/category, filter by open-now, view full listing, call with one tap, opt in for zero-results notifications. SEO/AEO structured data and analytics instrumentation included.
-**FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR22, FR23, FR24, FR25, FR26, FR27, FR28
+**FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR22, FR23, FR24, FR25, FR26, FR27, FR28, FR39, FR40, FR41
 
 ### Epic 3: Business Owner — WhatsApp Registration
 Business owner can register entirely via WhatsApp bot without a browser. New input channel (webhook, bot conversation flow, image receipt via WhatsApp) feeding the same admin review queue as Epic 1.
@@ -564,7 +570,7 @@ So that businesses appear in general search results and AI search surfaces from 
 **Acceptance Criteria:**
 
 **Given** any business listing page
-**When** rendered server-side
+**When** pre-rendered by NestJS
 **Then** page includes Schema.org `LocalBusiness` JSON-LD auto-generated from listing data: name, category, city, neighborhood, telephone, openingHours, image, `datePublished`, `dateModified`
 
 **Given** any page in the app
@@ -577,7 +583,7 @@ So that businesses appear in general search results and AI search surfaces from 
 
 **Given** `robots.txt`
 **When** any crawler requests it
-**Then** file allows all crawlers with no `Disallow` rules
+**Then** file allows all crawlers, AI crawlers included (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended), with no `Disallow` rules, and points to `sitemap.xml`
 
 **Given** a listing is updated (name, hours, image, etc.)
 **When** page re-renders
@@ -585,4 +591,16 @@ So that businesses appear in general search results and AI search surfaces from 
 
 **Given** listing page
 **When** NestJS serves the page
-**Then** all structured data and meta tags are injected into the initial HTML response by NestJS — not added client-side; crawlers and WhatsApp previews see them without executing JavaScript
+**Then** all structured data and meta tags are present in the initial HTML response — not added client-side; crawlers and WhatsApp previews see them without executing JavaScript
+
+**Given** the homepage, any category + city page or any approved business page
+**When** fetched with JavaScript disabled (e.g. `curl`)
+**Then** the HTML body contains the visible content: business name, category, city, neighborhood, phone, hours, answer-first copy and Q&A section; React hydrates the same markup in the browser
+
+**Given** a listing is approved, edited or removed
+**When** the change is saved
+**Then** its business page and the category + city pages it appears on are re-rendered within 5 minutes; `sitemap.xml` is updated
+
+**Given** any business page or category + city page
+**When** pre-rendered
+**Then** it includes a Q&A section of 3–5 questions answered in one or two sentences each, generated from listing data, with `FAQPage` JSON-LD matching the visible text exactly

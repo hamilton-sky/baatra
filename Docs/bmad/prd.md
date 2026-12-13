@@ -149,7 +149,7 @@ baatra is a single-page web application: a React (Vite) frontend that talks only
 
 ### Technical Architecture Considerations
 
-- **Rendering:** Client-side rendering (React SPA). NestJS serves the SPA shell and injects per-route head tags (title, Hebrew meta description, Open Graph, JSON-LD) into the initial HTML so WhatsApp previews and crawlers see them. Category/city pages may be pre-rendered at build time later if SEO needs it. The browser calls only the NestJS API.
+- **Rendering:** Client-side rendering (React SPA). Public pages (homepage, category + city pages, business pages) are pre-rendered to static HTML by NestJS from the same React components and hydrated in the browser, so search and AI crawlers that don't run JavaScript see the full content. Pre-rendering is required before launch. Search results, owner dashboard and admin stay client-rendered. The browser calls only the NestJS API.
 - **Shabbat hours:** "Open now" filter computed server-side from static business hours. Erev Shabbat closing times calculated dynamically using hebcal. No real-time requirements in Phase 1.
 
 ### Browser Support Matrix
@@ -171,7 +171,9 @@ Note: Netfree operates at DNS/proxy level on home networks — not a device app.
 baatra is built for both SEO and AEO (Answer Engine Optimization) from day one. No community-specific Haredi business directory currently owns this space in AI search — baatra moves to claim it at launch.
 
 **SEO**
-- robots.txt open to all crawlers
+- robots.txt open to all crawlers, including AI crawlers (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended)
+- sitemap.xml covering all public business and category + city pages
+- Public pages pre-rendered to static HTML (required before launch) so crawlers that don't run JavaScript see full content
 - Every business listing page: Schema.org `LocalBusiness` structured data, Hebrew meta description, Open Graph tags for WhatsApp sharing
 - `datePublished` and `dateModified` on all pages — content recency is a primary AI citation signal (95% of ChatGPT citations come from content updated within 10 months)
 - Rationale: Haredi users access general internet outside the home (work, street, mobile data). Blocking crawlers would exclude baatra from general search results and AI search surfaces.
@@ -180,6 +182,8 @@ baatra is built for both SEO and AEO (Answer Engine Optimization) from day one. 
 - Category + city pages written as answer-first content: question in H2, direct answer immediately below, structured for citation by ChatGPT, Perplexity, and Google AI Overviews
 - Schema.org `LocalBusiness` markup on every business page is the core AEO signal for local queries
 - Every business page auto-generates structured markup — no manual authoring required
+- Clear factual copy: short Hebrew sentences stating who, what, where and when; no marketing filler
+- Short Q&A section (3–5 questions, one- or two-sentence answers) on every business and category + city page, with matching `FAQPage` JSON-LD
 - Open Graph tags for WhatsApp sharing serve as social signal for AI trust ranking
 - First-mover advantage: no competitor currently owns Haredi business discovery in AI search
 
@@ -443,7 +447,10 @@ The fifth listing: an image that looks like it might contain a person in the bac
 - **FR25:** Every page includes Open Graph tags (`og:title`, `og:description`, `og:image`) and a Hebrew meta description
 - **FR26:** Every page exposes `datePublished` and `dateModified` meta values
 - **FR27:** Category + city pages (e.g., `/bnei-brak/cleaning`) use answer-first content pattern: H2 poses the search question, first paragraph answers directly
-- **FR28:** `robots.txt` allows all crawlers with no exclusions
+- **FR28:** `robots.txt` allows all crawlers with no exclusions, AI crawlers included
+- **FR39:** Homepage, category + city pages and approved business pages are pre-rendered to static HTML and re-rendered when a listing is approved, edited or removed; page content is readable without JavaScript (pre-launch requirement)
+- **FR40:** Every business page and category + city page includes a short Q&A section generated from listing data, with matching `FAQPage` JSON-LD
+- **FR41:** `sitemap.xml` lists all public business and category + city pages with `lastmod`
 
 #### Platform & Compliance
 
