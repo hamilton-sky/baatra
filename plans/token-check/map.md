@@ -19,3 +19,4 @@ README.md exists at the repo root with one line, `# ai-teammate`, and nothing el
 ## Open questions
 
 - The brief does not say what the line should say; `# ai-teammate` is assumed (spec.md Decisions).
+- 01 — README.md created with the single line '# ai-teammate'.
