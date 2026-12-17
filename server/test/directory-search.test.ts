@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test, type TestContext } from 'node:test';
 
@@ -70,5 +73,32 @@ test('production search intersects city, category and normalized keyword', async
     assert.equal(response.status, 400, query);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), { error: 'invalid_search' }, query);
+  }
+});
+
+
+test('production search matches literal Unicode caseless substrings in names and neighborhoods', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'directory-keywords-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directoryFile = join(directory, 'directory.json');
+  const snapshot = JSON.parse(await readFile('server/data/directory.json', 'utf8'));
+  snapshot.listings[0].name = 'ΟΣ [a.b]';
+  snapshot.listings[1].neighborhood = 'ΟΣ';
+  await writeFile(directoryFile, JSON.stringify(snapshot));
+  const origin = await startApp(t, directoryFile);
+
+  for (const [keyword, expected] of [
+    ['Σ', ['atlas-bakery', 'button-studio']],
+    ['οσ', ['atlas-bakery', 'button-studio']],
+    ['［Ａ．Ｂ］', ['atlas-bakery']],
+    ['[a.b', ['atlas-bakery']],
+    ['a.*', []],
+    ['.', ['atlas-bakery']],
+  ] as const) {
+    const query = new URLSearchParams({ city: 'bnei-brak', q: keyword });
+    const response = await fetch(origin + '/api/search?' + query);
+    assert.equal(response.status, 200);
+    const { results } = await response.json();
+    assert.deepEqual(results.map(({ id }: { id: string }) => id), expected, keyword);
   }
 });
