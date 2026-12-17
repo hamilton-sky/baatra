@@ -28,6 +28,12 @@ function rememberCity(city: string) {
   }
 }
 
+function limitKeyword(value: string) {
+  const sanitized = value.replace(/\p{Cc}/gu, '');
+  const codePoints = [...sanitized.trim()];
+  return codePoints.length > 100 ? codePoints.slice(0, 100).join('') : sanitized;
+}
+
 function CityScene() {
   return (
     <svg className="city-scene" viewBox="0 0 512 340" aria-hidden="true" fill="none">
@@ -172,7 +178,7 @@ export function App() {
             <label className="keyword-field">
               <span className="sr-only">חיפוש</span>
               <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg>
-              <input type="text" dir="auto" placeholder="שם עסק או שכונה" value={keyword} maxLength={100} onChange={event => setKeyword(event.target.value.replace(/[\u0000-\u001f\u007f]/g, ''))} />
+              <input type="text" dir="auto" placeholder="שם עסק או שכונה" value={keyword} onChange={event => setKeyword(limitKeyword(event.target.value))} />
             </label>
             <label className="open-filter">
               <input type="checkbox" checked={openNow} onChange={event => setOpenNow(event.target.checked)} />
