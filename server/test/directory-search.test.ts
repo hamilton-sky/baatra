@@ -82,8 +82,10 @@ test('production search matches literal Unicode caseless substrings in names and
   t.after(() => rm(directory, { recursive: true, force: true }));
   const directoryFile = join(directory, 'directory.json');
   const snapshot = JSON.parse(await readFile('server/data/directory.json', 'utf8'));
-  snapshot.listings[0].name = 'ΟΣ [a.b] Straße';
-  snapshot.listings[1].neighborhood = 'ΟΣ STRAẞE ıhlamur';
+  snapshot.listings[0].name = 'ΟΣ [a.b] Straße ΐname';
+  snapshot.listings[0].neighborhood = 'Ϊ́area';
+  snapshot.listings[1].name = 'Ϊ́name';
+  snapshot.listings[1].neighborhood = 'ΟΣ STRAẞE ıhlamur ΐarea';
   await writeFile(directoryFile, JSON.stringify(snapshot));
   const origin = await startApp(t, directoryFile);
 
@@ -98,6 +100,10 @@ test('production search matches literal Unicode caseless substrings in names and
     ['straße', ['atlas-bakery', 'button-studio']],
     ['IHlamur', []],
     ['ıhlamur', ['button-studio']],
+    ['Ϊ́name', ['atlas-bakery', 'button-studio']],
+    ['ΐname', ['atlas-bakery', 'button-studio']],
+    ['Ϊ́area', ['atlas-bakery', 'button-studio']],
+    ['ΐarea', ['atlas-bakery', 'button-studio']],
   ] as const) {
     const query = new URLSearchParams({ city: 'bnei-brak', q: keyword });
     const response = await fetch(origin + '/api/search?' + query);
