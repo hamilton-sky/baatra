@@ -1,0 +1,215 @@
+{
+  "cities": [
+    {
+      "id": "bnei-brak",
+      "name": "בני ברק",
+      "latitude": 32.083,
+      "longitude": 34.834
+    },
+    {
+      "id": "jerusalem",
+      "name": "ירושלים",
+      "latitude": 31.778,
+      "longitude": 35.235
+    }
+  ],
+  "listings": [
+    {
+      "id": "atlas-bakery",
+      "name": "מאפיית Atlas",
+      "category": "food",
+      "city": "bnei-brak",
+      "neighborhood": "מרכז",
+      "phone": "+15550100101",
+      "illustration": "food",
+      "approval": "approved",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "22:00"
+        }
+      }
+    },
+    {
+      "id": "button-studio",
+      "name": "סטודיו כפתור",
+      "category": "fashion",
+      "city": "bnei-brak",
+      "neighborhood": "מערב",
+      "phone": "+15550100102",
+      "illustration": "fashion",
+      "approval": "approved",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "22:00"
+        }
+      },
+      "fridayOffsetMinutes": 40
+    },
+    {
+      "id": "atlas-jerusalem",
+      "name": "מאפיית Atlas ירושלים",
+      "category": "food",
+      "city": "jerusalem",
+      "neighborhood": "מרכז",
+      "phone": "+15550100103",
+      "illustration": "food",
+      "approval": "approved",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "22:00"
+        }
+      },
+      "fridayOffsetMinutes": 90
+    },
+    {
+      "id": "atlas-pending",
+      "name": "מאפיית Atlas בהמתנה",
+      "category": "food",
+      "city": "bnei-brak",
+      "neighborhood": "מרכז",
+      "phone": "+15550100104",
+      "illustration": "food",
+      "approval": "pending",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "22:00"
+        }
+      },
+      "fridayOffsetMinutes": 60
+    },
+    {
+      "id": "atlas-rejected",
+      "name": "מאפיית Atlas נדחתה",
+      "category": "food",
+      "city": "bnei-brak",
+      "neighborhood": "מרכז",
+      "phone": "+15550100105",
+      "illustration": "food",
+      "approval": "rejected",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "22:00"
+        }
+      },
+      "fridayOffsetMinutes": 60
+    },
+    {
+      "id": "noon-deli",
+      "name": "מעדניית צהריים",
+      "category": "food",
+      "city": "bnei-brak",
+      "neighborhood": "מזרח",
+      "phone": "+15550100106",
+      "illustration": "food",
+      "approval": "approved",
+      "hours": {
+        "1": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "2": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "3": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "4": {
+          "opens": "08:00",
+          "closes": "22:00"
+        },
+        "5": {
+          "opens": "08:00",
+          "closes": "13:00"
+        }
+      },
+      "fridayOffsetMinutes": 40
+    }
+  ]
+}

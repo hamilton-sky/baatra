@@ -1,0 +1,176 @@
+{
+  "active_minutes": 13,
+  "brainstorm": null,
+  "codeintel": null,
+  "driver": "person",
+  "feature": "discovery",
+  "feature_flow": "0.71.0",
+  "generated": "2026-12-17T15:11:56Z",
+  "tickets": {
+    "06": {
+      "builds": 1,
+      "catches": {},
+      "deferred_review": true,
+      "level": 2,
+      "questions": 0,
+      "reviews": 0
+    },
+    "07": {
+      "builds": 1,
+      "catches": {},
+      "deferred_review": true,
+      "level": 2,
+      "questions": 0,
+      "reviews": 0
+    },
+    "08": {
+      "builds": 1,
+      "catches": {},
+      "deferred_review": true,
+      "level": 2,
+      "questions": 0,
+      "reviews": 0
+    }
+  },
+  "timing": {
+    "by_level": {
+      "2": 8
+    },
+    "by_phase": {
+      "build": 6,
+      "checks": 1,
+      "review": 5,
+      "waiting": 0
+    },
+    "by_ticket": {
+      "06": {
+        "build": 2,
+        "checks": 0
+      },
+      "07": {
+        "build": 2,
+        "checks": 1
+      },
+      "08": {
+        "build": 2,
+        "checks": 0
+      }
+    },
+    "finding_to_fix": {
+      "each": [
+        {
+          "check": "VERDICT-FAIL",
+          "ticket": "all",
+          "to_fix": 8.1,
+          "to_review": 2.9
+        },
+        {
+          "check": "FEATURE-FAIL",
+          "ticket": "all",
+          "to_fix": 8.1,
+          "to_review": 2.9
+        },
+        {
+          "check": "VERDICT-FAIL",
+          "ticket": "all",
+          "to_fix": 3.8,
+          "to_review": 2.3
+        },
+        {
+          "check": "FEATURE-FAIL",
+          "ticket": "all",
+          "to_fix": 3.8,
+          "to_review": 2.3
+        }
+      ],
+      "findings": 4,
+      "longest_to_fix_minutes": 8.1,
+      "median_to_fix_minutes": 8.1,
+      "median_to_review_minutes": 2.9,
+      "open": 0
+    },
+    "full_test_runs": {
+      "all": 3
+    },
+    "gate_minutes": {
+      "Build": 0.3,
+      "Lint": 0.1,
+      "Test": 0.4,
+      "Typecheck": 0.1
+    },
+    "gate_runs": {
+      "longest_seconds": 22,
+      "median_seconds": 12,
+      "runs": 4,
+      "total_seconds": 55
+    },
+    "slowest": {
+      "minutes": 3,
+      "most_in": "build",
+      "ticket": "07"
+    },
+    "testfirst_runs": null,
+    "wall_minutes": 13
+  },
+  "tokens": null,
+  "totals": {
+    "builds": 3,
+    "catches": 4,
+    "catches_by_check": {
+      "FEATURE-FAIL": 2,
+      "VERDICT-FAIL": 2
+    },
+    "deferred_checks": 0,
+    "depth_changes": [],
+    "depth_retightens": 0,
+    "fast": true,
+    "floor_relaxed": [],
+    "followups": 0,
+    "full_runs_skipped": 0,
+    "gate_off": false,
+    "lanes": false,
+    "level3_stories": 0,
+    "mode_escalations": 0,
+    "mode_fit": "",
+    "quick_checks": 0,
+    "rebuilds_by_lane": {},
+    "reviews": 3,
+    "reworked": [],
+    "settled_at_plan": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05"
+    ],
+    "stories": 0,
+    "tickets": 3
+  },
+  "verdict": null,
+  "wakes": {
+    "by_reason": {
+      "done": 1,
+      "spawn": 9
+    },
+    "total": 10
+  },
+  "window": [
+    "2026-12-17T14:58:32Z",
+    "2026-12-17T15:11:48Z"
+  ],
+  "you": {
+    "guided_stops": [],
+    "handoffs": 0,
+    "questions_to_user": 0,
+    "resets": 0,
+    "stops": [],
+    "stops_by_kind": {
+      "budget": 0,
+      "flow": 0,
+      "plan": 0,
+      "question": 0,
+      "work": 0
+    },
+    "takeovers": 0
+  }
+}

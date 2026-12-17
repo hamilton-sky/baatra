@@ -1,0 +1,6 @@
+import { createDirectoryApp } from './directory-app.js';
+import { directoryFile } from './directory.data.js';
+
+const app = await createDirectoryApp({ directoryFile });
+await app.listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
+console.log(await app.getUrl());

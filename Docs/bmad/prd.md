@@ -145,11 +145,11 @@ The three proxy metrics for searcher-side health:
 
 ### Project-Type Overview
 
-baatra is a server-rendered multi-page web application built on Next.js App Router with SSR as the default. No browser-side API calls. Every page — listing, search results, business detail — arrives from the server fully rendered. This aligns with Netfree technical constraints, improves performance on filtered connections, and simplifies RTL layout management.
+baatra is a single-page web application: a React (Vite) frontend that talks only to baatra's own NestJS backend API. The browser never calls an external service (Supabase, Claude, WhatsApp, hebcal) directly; NestJS makes every such call. This aligns with Netfree technical constraints and keeps all keys on the server. (Stack decision 2026-12-13: replaces the earlier Next.js App Router / SSR plan.)
 
 ### Technical Architecture Considerations
 
-- **Rendering:** SSR-first via Next.js App Router. Static generation where appropriate (e.g., category/city index pages). No client-side API calls to external services.
+- **Rendering:** Client-side rendering (React SPA). Public pages (homepage, category + city pages, business pages) are pre-rendered to static HTML by NestJS from the same React components and hydrated in the browser, so search and AI crawlers that don't run JavaScript see the full content. Pre-rendering is required before launch. Search results, owner dashboard and admin stay client-rendered. The browser calls only the NestJS API.
 - **Shabbat hours:** "Open now" filter computed server-side from static business hours. Erev Shabbat closing times calculated dynamically using hebcal. No real-time requirements in Phase 1.
 
 ### Browser Support Matrix
@@ -171,7 +171,9 @@ Note: Netfree operates at DNS/proxy level on home networks — not a device app.
 baatra is built for both SEO and AEO (Answer Engine Optimization) from day one. No community-specific Haredi business directory currently owns this space in AI search — baatra moves to claim it at launch.
 
 **SEO**
-- robots.txt open to all crawlers
+- robots.txt open to all crawlers, including AI crawlers (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended)
+- sitemap.xml covering all public business and category + city pages
+- Public pages pre-rendered to static HTML (required before launch) so crawlers that don't run JavaScript see full content
 - Every business listing page: Schema.org `LocalBusiness` structured data, Hebrew meta description, Open Graph tags for WhatsApp sharing
 - `datePublished` and `dateModified` on all pages — content recency is a primary AI citation signal (95% of ChatGPT citations come from content updated within 10 months)
 - Rationale: Haredi users access general internet outside the home (work, street, mobile data). Blocking crawlers would exclude baatra from general search results and AI search surfaces.
@@ -180,6 +182,8 @@ baatra is built for both SEO and AEO (Answer Engine Optimization) from day one. 
 - Category + city pages written as answer-first content: question in H2, direct answer immediately below, structured for citation by ChatGPT, Perplexity, and Google AI Overviews
 - Schema.org `LocalBusiness` markup on every business page is the core AEO signal for local queries
 - Every business page auto-generates structured markup — no manual authoring required
+- Clear factual copy: short Hebrew sentences stating who, what, where and when; no marketing filler
+- Short Q&A section (3–5 questions, one- or two-sentence answers) on every business and category + city page, with matching `FAQPage` JSON-LD
 - Open Graph tags for WhatsApp sharing serve as social signal for AI trust ranking
 - First-mover advantage: no competitor currently owns Haredi business discovery in AI search
 
@@ -443,7 +447,10 @@ The fifth listing: an image that looks like it might contain a person in the bac
 - **FR25:** Every page includes Open Graph tags (`og:title`, `og:description`, `og:image`) and a Hebrew meta description
 - **FR26:** Every page exposes `datePublished` and `dateModified` meta values
 - **FR27:** Category + city pages (e.g., `/bnei-brak/cleaning`) use answer-first content pattern: H2 poses the search question, first paragraph answers directly
-- **FR28:** `robots.txt` allows all crawlers with no exclusions
+- **FR28:** `robots.txt` allows all crawlers with no exclusions, AI crawlers included
+- **FR39:** Homepage, category + city pages and approved business pages are pre-rendered to static HTML and re-rendered when a listing is approved, edited or removed; page content is readable without JavaScript (pre-launch requirement)
+- **FR40:** Every business page and category + city page includes a short Q&A section generated from listing data, with matching `FAQPage` JSON-LD
+- **FR41:** `sitemap.xml` lists all public business and category + city pages with `lastmod`
 
 #### Platform & Compliance
 
@@ -482,7 +489,7 @@ The fifth listing: an image that looks like it might contain a person in the bac
 ### Performance
 
 - **NFR-P1:** Page LCP (Largest Contentful Paint) < 2.5 seconds on a standard connection; must be validated on an actual Netfree-filtered connection before Phase 1 launch — filtered connections can be slower than standard broadband
-- **NFR-P2:** Search results page renders within 2 seconds server-side (SSR — no client-side waterfall)
+- **NFR-P2:** Search results appear within 2 seconds of the request: the search API responds in under 1 second and the page needs a single API call for its initial data (no request waterfall)
 - **NFR-P3:** All listing images stored in Supabase Storage and served via its built-in Cloudflare CDN. Maximum uploaded image size: 2MB; served size target: < 300KB
 - **NFR-P4:** Admin review queue loads within 3 seconds for up to 200 pending listings
 
@@ -513,7 +520,7 @@ The fifth listing: an image that looks like it might contain a person in the bac
 
 ### Reliability
 
-- **NFR-R1:** Target uptime: 99.5% monthly (covered by Vercel + Supabase SLAs — no additional infrastructure required)
+- **NFR-R1:** Target uptime: 99.5% monthly (frontend host, NestJS host and Supabase SLAs; hosting providers to be chosen)
 - **NFR-R2:** WhatsApp notification failure (360dialog or Twilio outage) must not block listing approval — admin can approve; notification is retried asynchronously
 - **NFR-R3:** If hebcal/API is unavailable, listing page shows static business hours only — no error state shown to the searcher, no page failure
 

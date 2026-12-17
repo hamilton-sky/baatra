@@ -44,7 +44,10 @@ FR24: Every business listing page includes Schema.org LocalBusiness structured d
 FR25: Every page includes Open Graph tags (og:title, og:description, og:image) and a Hebrew meta description
 FR26: Every page exposes datePublished and dateModified meta values
 FR27: Category + city pages (e.g., /bnei-brak/cleaning) use answer-first content pattern: H2 poses search question, first paragraph answers directly
-FR28: robots.txt allows all crawlers with no exclusions
+FR28: robots.txt allows all crawlers with no exclusions, AI crawlers included
+FR39: Public pages (homepage, category + city, business) pre-rendered to static HTML, re-rendered on listing change; readable without JavaScript (pre-launch)
+FR40: Short Q&A section with matching FAQPage JSON-LD on business and category + city pages
+FR41: sitemap.xml lists all public business and category + city pages with lastmod
 FR29: All calls to external APIs (WhatsApp, image storage, Shabbat times) are made server-side only — no browser-to-external-API communication
 FR30: All UI is in Hebrew with full RTL layout; dir="rtl" applied at component level, not only on body
 FR31: Business owner can set a per-business Erev Shabbat offset in minutes (e.g., 40, 60, or 90 minutes before sunset)
@@ -63,7 +66,7 @@ FR38: When a new listing is approved, system sends a WhatsApp notification to al
 
 **Performance**
 NFR-P1: Page LCP (Largest Contentful Paint) < 2.5 seconds on standard connection; validated on actual Netfree-filtered connection before Phase 1 launch
-NFR-P2: Search results page renders within 2 seconds server-side (SSR — no client-side waterfall)
+NFR-P2: Search results appear within 2 seconds; search API responds in < 1s; single API call for initial data (no waterfall)
 NFR-P3: All listing images stored in Supabase Storage, served via Cloudflare CDN. Max uploaded image size: 2MB; served size target: < 300KB
 NFR-P4: Admin review queue loads within 3 seconds for up to 200 pending listings
 
@@ -88,7 +91,7 @@ NFR-A3: All interactive elements have minimum touch target size of 44×44px
 NFR-A4: RTL layout component-native using CSS logical properties (margin-inline-start, etc.) — not achieved via overrides on LTR components
 
 **Reliability**
-NFR-R1: Target uptime 99.5% monthly (covered by Vercel + Supabase SLAs)
+NFR-R1: Target uptime 99.5% monthly (frontend host, NestJS host and Supabase SLAs)
 NFR-R2: WhatsApp notification failure must not block listing approval — admin can approve; notification retried asynchronously
 NFR-R3: If hebcal API unavailable, listing page shows static business hours only — no error state shown, no page failure
 
@@ -100,27 +103,29 @@ NFR-I3: WhatsApp webhook endpoint validates incoming message signatures before p
 ### Additional Requirements
 
 **Infrastructure & Stack**
-- Framework: Next.js App Router, SSR as default. Static generation for category/city index pages.
+- Frontend: React (Vite) single-page app. Calls only the NestJS API.
+- Backend: NestJS (TypeScript) REST API. Owns all calls to Supabase, Claude, WhatsApp, hebcal, Stripe/iCount.
+- SEO: NestJS serves the SPA shell with per-route head tags (meta, Open Graph, JSON-LD) injected into the initial HTML.
 - Styling: Tailwind CSS, RTL-native component library from day one
 - Database: Supabase (PostgreSQL + pgvector extension enabled from start)
 - File storage: Supabase Storage for listing images, served via built-in Cloudflare CDN
-- Hosting: Vercel with standard deployment pipeline
+- Hosting: static host/CDN for the React build + Node host for NestJS (providers to be chosen); single origin preferred
 - Shabbat times: @hebcal/core + Hebcal API. Never hardcode Friday hours.
 - WhatsApp: 360dialog (preferred for Israeli market) or Twilio as fallback. Server-side only.
 - AI: Claude Sonnet via Anthropic SDK directly. No LangChain/LangGraph.
 - Payments: Stripe + iCount — Phase 3 only, zero payment code in Phase 1/2
 
 **Architecture Constraints**
-- Browser never calls external APIs directly. All requests: Browser → Next.js Server → Claude API / Supabase / WhatsApp API
+- Browser never calls external APIs directly. All requests: Browser (React) → NestJS API → Claude API / Supabase / WhatsApp API
 - Netfree approval process must be initiated from Day 1 (takes weeks to months; blocking for launch)
 - Terms of Service must explicitly forbid images of people (supports Netfree committee review)
 - Admin review dashboard at /admin/review required from Phase 1
 
 **Phase 1 Setup (foundational first)**
-- Next.js + Supabase project scaffold
+- React (Vite) + NestJS + Supabase project scaffold
 - PostgreSQL schema design and migration
 - RTL-native component library
-- Vercel deployment pipeline
+- Deployment pipeline for frontend and NestJS API
 - Netfree submission initiated
 - WhatsApp bot Q&A flow (no OCR in Phase 1)
 
@@ -166,6 +171,9 @@ FR25: Epic 2 — Open Graph tags + Hebrew meta description
 FR26: Epic 2 — datePublished / dateModified meta
 FR27: Epic 2 — Answer-first content on category+city pages
 FR28: Epic 2 — robots.txt open to all crawlers
+FR39: Epic 2 — Pre-rendered public pages
+FR40: Epic 2 — Q&A sections + FAQPage JSON-LD
+FR41: Epic 2 — sitemap.xml
 FR29: Epic 1 — Server-side-only API calls (architectural constraint, enforced from day 1)
 FR30: Epic 1 — Hebrew RTL at component level (dir="rtl" on components, not only body)
 FR31: Epic 1 — Per-business Erev Shabbat offset (minutes before sunset)
@@ -180,12 +188,12 @@ FR38: Epic 5 — Zero-results WhatsApp dispatch to opted-in searchers on listing
 ## Epic List
 
 ### Epic 1: Platform Foundation & Business Registration (Web)
-Business owner can register via web form, receive WhatsApp notifications, be reviewed by admin, and go live as a searchable listing. Project foundation (Next.js scaffold, DB schema, RTL component library, Vercel pipeline) delivered as first stories within this epic.
+Business owner can register via web form, receive WhatsApp notifications, be reviewed by admin, and go live as a searchable listing. Project foundation (React + NestJS scaffold, DB schema, RTL component library, deployment pipeline) delivered as first stories within this epic.
 **FRs covered:** FR1, FR3, FR4, FR5, FR6, FR7, FR9, FR10, FR17, FR18, FR19, FR20, FR21, FR29, FR30, FR31
 
 ### Epic 2: Community Searcher — Search & Discovery
 Community member can search by city/category, filter by open-now, view full listing, call with one tap, opt in for zero-results notifications. SEO/AEO structured data and analytics instrumentation included.
-**FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR22, FR23, FR24, FR25, FR26, FR27, FR28
+**FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR22, FR23, FR24, FR25, FR26, FR27, FR28, FR39, FR40, FR41
 
 ### Epic 3: Business Owner — WhatsApp Registration
 Business owner can register entirely via WhatsApp bot without a browser. New input channel (webhook, bot conversation flow, image receipt via WhatsApp) feeding the same admin review queue as Epic 1.
@@ -203,19 +211,19 @@ Semantic search via pgvector, Claude Vision OCR pre-fill on admin review page, A
 
 ## Epic 1: Platform Foundation & Business Registration (Web)
 
-Business owner can register via web form, receive WhatsApp notifications, be reviewed by admin, and go live as a searchable listing. Project foundation (Next.js scaffold, DB schema, RTL component library, Vercel pipeline) delivered as first stories.
+Business owner can register via web form, receive WhatsApp notifications, be reviewed by admin, and go live as a searchable listing. Project foundation (React + NestJS scaffold, DB schema, RTL component library, deployment pipeline) delivered as first stories.
 
 ### Story 1.1: Project Scaffold & RTL Foundation
 
 As the development team,
-I want a deployed Next.js App Router project with Supabase connected, Tailwind CSS configured RTL-native, and a live Vercel deployment pipeline,
+I want a deployed React (Vite) frontend and NestJS API with Supabase connected to NestJS, Tailwind CSS configured RTL-native, and a live deployment pipeline for both,
 So that all subsequent stories have a compliant, working foundation to build on.
 
 **Acceptance Criteria:**
 
 **Given** the repo is initialized
-**When** Vercel deployment runs
-**Then** app is live at preview URL with no build errors
+**When** the deployment pipeline runs
+**Then** frontend and API are live at a preview URL with no build errors
 
 **Given** any page loads
 **When** DOM is inspected
@@ -223,11 +231,11 @@ So that all subsequent stories have a compliant, working foundation to build on.
 
 **Given** environment is configured
 **When** app starts
-**Then** Supabase client is available server-side only; service role key is never in a `NEXT_PUBLIC_` variable; browser receives zero Supabase credentials
+**Then** Supabase client exists only in NestJS; service role key is never in a `VITE_`-prefixed variable or the frontend bundle; browser receives zero Supabase credentials
 
 **Given** any page in the app
 **When** loaded and browser network tab is inspected
-**Then** zero external API calls originate from the browser (all requests go through Next.js server layer)
+**Then** zero external API calls originate from the browser (all requests go to the NestJS API)
 
 **Given** initial DB migration is applied
 **When** run against Supabase
@@ -249,7 +257,7 @@ So that I can be discoverable by community members searching for my services.
 
 **Given** form submission includes an image file
 **When** server validates and stores it
-**Then** image is saved to Supabase Storage via server action (not direct browser upload); only `image/jpeg` and `image/png` accepted; validated server-side by MIME type not file extension; max 2MB enforced server-side
+**Then** image is uploaded to the NestJS API and saved to Supabase Storage by NestJS (not direct browser upload); only `image/jpeg` and `image/png` accepted; validated server-side by MIME type not file extension; max 2MB enforced server-side
 
 **Given** invalid file type is uploaded (e.g., `.gif`, `.webp`, `.exe`)
 **When** server validates
@@ -260,8 +268,8 @@ So that I can be discoverable by community members searching for my services.
 **Then** all interactive elements have minimum touch target 44×44px; base font is 16px; layout is fully RTL; form flows right-to-left
 
 **Given** form is submitted
-**When** Next.js server action handles it
-**Then** zero direct browser-to-Supabase calls occur; all processing goes through Next.js server
+**When** the NestJS API handles it
+**Then** zero direct browser-to-Supabase calls occur; all processing goes through NestJS
 
 ---
 
@@ -290,8 +298,8 @@ So that I can see all relevant information before deciding to call.
 **Then** page shows static business hours only; no error state shown to user; page does not fail or throw
 
 **Given** listing page is requested
-**When** SSR completes
-**Then** full page arrives from server pre-rendered; LCP target < 2.5s; no client-side data fetch waterfall
+**When** the page renders
+**Then** listing data comes from a single NestJS API call; LCP target < 2.5s; no data fetch waterfall; listing head tags (meta, OG, JSON-LD) are present in the initial HTML
 
 ---
 
@@ -304,7 +312,7 @@ So that I know the status without needing to check a website.
 **Acceptance Criteria:**
 
 **Given** a listing is submitted via web form and saved with `status = 'pending'`
-**When** server action completes
+**When** the NestJS API saves it
 **Then** WhatsApp message is sent to `submitter_phone` within 60 seconds confirming submission is under review
 
 **Given** admin approves a listing
@@ -321,7 +329,7 @@ So that I know the status without needing to check a website.
 
 **Given** WhatsApp API credentials
 **When** app starts
-**Then** all keys are read from server-side environment variables only; never in `NEXT_PUBLIC_` variables; never shipped to browser; all WhatsApp API calls go through Next.js server
+**Then** all keys are read from server-side environment variables only; never in `VITE_`-prefixed variables; never shipped to browser; all WhatsApp API calls go through NestJS
 
 ---
 
@@ -462,8 +470,8 @@ So that I can quickly find businesses relevant to me.
 **Then** grid shows minimalist icons for at minimum: Food, Fashion, Professionals, Home Services, Education — tapping a category triggers search for that category in the selected city
 
 **Given** homepage
-**When** SSR completes
-**Then** page is fully rendered server-side with no client-side data fetch for initial content; RTL layout; mobile-first; touch targets ≥ 44×44px; base font ≥ 16px
+**When** the page renders
+**Then** initial content needs at most one NestJS API call; RTL layout; mobile-first; touch targets ≥ 44×44px; base font ≥ 16px
 
 ---
 
@@ -488,8 +496,8 @@ So that I can find a business quickly whether I prefer images or load speed.
 **Then** results are filtered server-side to show only listings whose current hours include the current server time; Erev Shabbat closing time applied on Fridays using `@hebcal/core`
 
 **Given** search executes server-side
-**When** SSR completes
-**Then** results page renders within 2 seconds (NFR-P2); no client-side data waterfall; full page arrives pre-rendered
+**When** results render
+**Then** results appear within 2 seconds (NFR-P2); single API call, no data waterfall
 
 **Given** NFR-SC3 requirement
 **When** a new city is added via data operation (no code deploy)
@@ -544,8 +552,8 @@ So that I am not stranded and can be updated automatically when supply arrives.
 **Then** zero-results event is logged: `category`, `city`, `timestamp` (FR23) — feeds admin zero-results dashboard from Story 1.8
 
 **Given** opt-in form is submitted
-**When** server action handles it
-**Then** all processing goes through Next.js server; no direct browser call to external service; phone number never appears in browser network requests to third parties
+**When** the NestJS API handles it
+**Then** all processing goes through NestJS; no direct browser call to external service; phone number never appears in browser network requests to third parties
 
 **Given** opted-in phone number is stored
 **When** retrieved
@@ -562,7 +570,7 @@ So that businesses appear in general search results and AI search surfaces from 
 **Acceptance Criteria:**
 
 **Given** any business listing page
-**When** rendered server-side
+**When** pre-rendered by NestJS
 **Then** page includes Schema.org `LocalBusiness` JSON-LD auto-generated from listing data: name, category, city, neighborhood, telephone, openingHours, image, `datePublished`, `dateModified`
 
 **Given** any page in the app
@@ -575,12 +583,24 @@ So that businesses appear in general search results and AI search surfaces from 
 
 **Given** `robots.txt`
 **When** any crawler requests it
-**Then** file allows all crawlers with no `Disallow` rules
+**Then** file allows all crawlers, AI crawlers included (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended), with no `Disallow` rules, and points to `sitemap.xml`
 
 **Given** a listing is updated (name, hours, image, etc.)
 **When** page re-renders
 **Then** `dateModified` updates automatically to current timestamp; structured data reflects updated content
 
 **Given** listing page
-**When** loaded via SSR
-**Then** all structured data and meta tags are present in the initial HTML response — no client-side injection; crawlers see complete markup without executing JavaScript
+**When** NestJS serves the page
+**Then** all structured data and meta tags are present in the initial HTML response — not added client-side; crawlers and WhatsApp previews see them without executing JavaScript
+
+**Given** the homepage, any category + city page or any approved business page
+**When** fetched with JavaScript disabled (e.g. `curl`)
+**Then** the HTML body contains the visible content: business name, category, city, neighborhood, phone, hours, answer-first copy and Q&A section; React hydrates the same markup in the browser
+
+**Given** a listing is approved, edited or removed
+**When** the change is saved
+**Then** its business page and the category + city pages it appears on are re-rendered within 5 minutes; `sitemap.xml` is updated
+
+**Given** any business page or category + city page
+**When** pre-rendered
+**Then** it includes a Q&A section of 3–5 questions answered in one or two sentences each, generated from listing data, with `FAQPage` JSON-LD matching the visible text exactly

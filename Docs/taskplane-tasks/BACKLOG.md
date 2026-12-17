@@ -1,5 +1,7 @@
 # Taskplane Backlog
 
+> **Note (2026-12-13):** written for the earlier Next.js + Vercel plan. The stack is now React (Vite) + NestJS; see the Technical Stack section of `Docs/Technical Specification.md`. Kept as a historical record.
+
 | Backlog ID | Packet ID | Status | Notes |
 |------------|-----------|--------|-------|
 | BL-001 | TP-002 | Done | Foundation split delivered as the standalone scaffold task: Next.js App Router shell, RTL/Tailwind baseline, server-only Supabase helpers, initial `listings` migration, and Vercel deployment notes. |
