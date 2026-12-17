@@ -1,7 +1,7 @@
 # Load validated synthetic snapshots and list cities
 
 Type: task
-Status: submitted
+Status: open
 Blocked by: 01
 Test first: yes
 Level: 3
@@ -64,3 +64,7 @@ ENGINEERING: {"action":"inform","summary":"Two server contract gaps remain","rea
 STATUS: fail
 EVIDENCE: `node plans/discovery/verify.mjs test:server` at `1f76495` exited 0, passed 5 tests and printed `Verified project test:server`. It left ignored `server/dist` and `web/dist` build output. Node 24 probes confirmed silent UTF-8 replacement and the sigma mismatch.
 REVIEW: FAIL
+
+## Review findings (round 1, test first)
+
+inconclusive test-first proof at 397b756eea (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.
