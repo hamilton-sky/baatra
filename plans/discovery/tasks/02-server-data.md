@@ -1,7 +1,7 @@
 # Load validated synthetic snapshots and list cities
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 01
 Test first: yes
 Level: 3
@@ -38,3 +38,25 @@ prints Verified project test:server
 - **For later tickets** — Reuse `loadDirectory(path)` and `DirectoryDataError` from `directory.data.ts`. Optional Friday offsets are preserved in the loaded data. The hours computation applies the default of 60.
 
 Handoff: The production city endpoint and server-only fixture are ready. Ticket 03 can reuse the loader and pass the explicit fixture path from the directory app seam.
+
+## Review findings (round 2, checkpoint, story review of server)
+
+FEATURE
+- tickets met: 02, 03 (Done when checks assigned to the other reviewer)
+1. blocker server/src/directory.data.ts:113 (ticket 02): Invalid UTF-8 inside a JSON string is silently replaced with U+FFFD and the loader publishes the damaged snapshot. Decode UTF-8 strictly and verify that both APIs return the generic 503 for this input. (no rule)
+2. blocker server/src/directory.service.ts:17 (ticket 03): Searching for `Σ` omits an approved listing named `ΟΣ` because contextual lowercasing produces `σ` for the query and final `ς` for the name. Use Unicode case folding consistently on the query and searchable fields, and add a regression for this substring. (no rule)
+
+ENGINEERING: {"action":"inform","summary":"Two server correctness bugs","reason":"Malformed snapshot bytes passed validation and a valid Unicode case-insensitive match was omitted"}
+STATUS: fail
+EVIDENCE: Node 24 probes against the compiled loader and loopback Nest API used fixtures streamed through /dev/stdin. The loader accepted a raw 0xFF byte as U+FFFD, and GET /api/search?city=test&q=%CE%A3 returned HTTP 200 with an empty results array. No files were written.
+REVIEW: FAIL
+
+FEATURE
+- tickets met: 02, 03 for the Done when command
+1. blocker server/src/directory.data.ts:113 (ticket 02): Invalid UTF-8 inside a JSON string is silently replaced with U+FFFD, allowing a malformed snapshot to pass validation. Decode UTF-8 strictly and return the existing generic 503 when decoding fails. (no rule)
+2. blocker server/src/directory.service.ts:17 (ticket 03): Lowercasing fails Unicode case-insensitive substring matching. `ΟΣ` and `οσ` compare equal under Unicode case-insensitive matching, but the implementation misses the match because lowercasing produces `ος` and `οσ`. Apply Unicode case folding or equivalent matching after normalization and cover this case. (no rule)
+
+ENGINEERING: {"action":"inform","summary":"Two server contract gaps remain","reason":"The focused tests pass but omit malformed UTF-8 snapshots and Greek sigma case equivalence."}
+STATUS: fail
+EVIDENCE: `node plans/discovery/verify.mjs test:server` at `1f76495` exited 0, passed 5 tests and printed `Verified project test:server`. It left ignored `server/dist` and `web/dist` build output. Node 24 probes confirmed silent UTF-8 replacement and the sigma mismatch.
+REVIEW: FAIL

@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -97,3 +97,7 @@ no commit between base and HEAD changes only test files. Commit the failing test
 ## Review findings (round 2, test first)
 
 inconclusive test-first proof at 2a7170ce0b (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.
+
+## Rebuild
+
+ticket 02 failed (story review of server); this ticket was built on it and is built again
