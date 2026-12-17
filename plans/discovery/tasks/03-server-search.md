@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -103,3 +103,21 @@ inconclusive test-first proof at 2a7170ce0b (exit 1). Check the Test command, di
 ## Rebuild
 
 ticket 02 failed (story review of server); this ticket was built on it and is built again
+
+## Review findings (round 1, checkpoint, story review of server)
+
+FEATURE
+- tickets met: 02, 03 (conductor-reported server checks, quality pass only)
+1. major server/src/directory.service.ts:17 (ticket 03): The matcher uses simple Unicode case folding, so `STRASSE` misses an approved listing named `Straße`. Apply full Unicode case folding to the normalized query, name, and neighborhood before literal substring matching. Add an HTTP regression for a case fold that expands to multiple characters. (no rule)
+
+ENGINEERING: {"action":"inform","summary":"Unicode keyword matching misses multi-character case folds","reason":"Node 24 reproduced a false negative for STRASSE against Straße using the production matcher expression"}
+STATUS: fail
+EVIDENCE: git log and git status confirmed clean HEAD c0bc1c9. The assigned server diff was inspected. A Node 24 probe returned false for STRASSE against Straße and true for the Greek sigma case already covered by the new test.
+REVIEW: FAIL
+
+FEATURE
+- tickets met: 02, 03
+
+STATUS: done
+EVIDENCE: At c0bc1c9, `node plans/discovery/verify.mjs test:server` exited 0 with 8 passed and printed `Verified project test:server`. Additional search probes returned 400 for an encoded duplicate key, malformed UTF-8 and an embedded control character. The approved test command refreshed ignored build outputs. `git status --short` remained clean.
+REVIEW: PASS
