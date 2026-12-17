@@ -1,7 +1,7 @@
 # Prove discovery end to end and document local operation
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 03, 05
 Test first: no
 Level: 1
@@ -32,3 +32,11 @@ prints Verified project smoke
 - spec.md, map.md and commands.md
 
 ## Answer
+
+- **Built** — [Discovery verification](../../../Docs/discovery-verification.md) records the combined revision, project checks, acceptance output and separate production Chromium interaction.
+- **Proof** — Build, typecheck, lint and test all exited 0 with their verification markers. The full test run passed 17 of 17 with zero failures, cancellations or skips. Acceptance exited 0 in 8.22 seconds with nine named passes, no failures, skips or errors, and measured 2.454 ms API completion and 62.226 ms to visible results. The separate production Chromium command exited 0 in 1.48 seconds, measured 2.634 ms API completion and 19.080 ms to visible results, preserved the filters across the request-free Economic switch and read the exact synthetic call link after clearing Open Now. All seven browser responses were HTTP 200 on the local origin. Smoke exited 0 in 3.99 seconds and printed `Verified project smoke`.
+- **Decisions** — Set the filters before choosing the city to measure one settled real API request with all filters active. Use the compiled production entry point and a fresh 320 × 800 Chromium context for the independent interaction.
+- **Shortcuts taken** — none.
+- **For later tickets** — The verification document includes the production probe command so the conductor can replay it independently.
+
+Handoff: The full project bar, nine acceptance criteria and separate production Chromium interaction passed. The verification document records the observed output for independent adjudication.
