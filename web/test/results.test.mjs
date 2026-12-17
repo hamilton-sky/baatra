@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 
 async function openBrowser(t) {
-  const vite = await createServer({
+  const cacheDir = await mkdtemp(fileURLToPath(new URL('../../node_modules/.vite-results-', import.meta.url)));
+  let vite;
+  t.after(async () => {
+    try {
+      await vite?.close();
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true });
+    }
+  });
+  vite = await createServer({
+    cacheDir,
     configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
     server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   });
-  t.after(() => vite.close());
   await vite.listen();
   const origin = vite.resolvedUrls.local[0];
   const browser = await chromium.launch();
@@ -65,7 +75,12 @@ test('visual and economic results preserve filter state and stay usable by keybo
     assert.equal(await page.locator(':focus').getAttribute('href'), 'tel:' + result.phone);
   }
 
-  await page.setViewportSize({ width: 320, height: 800 });
+  const hero = page.getByRole('region', { name: 'העסקים הטובים קרובים לבית.' });
+  const heroHeights = [];
+  for (const width of [800, 560, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    heroHeights.push((await hero.boundingBox()).height);
+  }
   const food = page.getByRole('button', { name: 'אוכל', exact: true });
   const openNow = page.getByRole('checkbox', { name: 'פתוח עכשיו' });
   await food.click();
@@ -90,6 +105,11 @@ test('visual and economic results preserve filter state and stay usable by keybo
   const callBox = await calls.first().boundingBox();
   assert.ok(callBox.width >= 44 && callBox.height >= 44);
   assert.equal(await calls.first().getAttribute('href'), 'tel:' + bakery.phone);
+  const categoryHeaderLines = await table.getByRole('columnheader', { name: 'קטגוריה' }).evaluate(header => {
+    const range = document.createRange();
+    range.selectNodeContents(header);
+    return new Set(Array.from(range.getClientRects(), rect => rect.top)).size;
+  });
 
   const beforeImages = images.length;
   await page.getByRole('textbox', { name: 'חיפוש' }).fill('Atlas');
@@ -98,4 +118,9 @@ test('visual and economic results preserve filter state and stay usable by keybo
   assert.deepEqual(Object.fromEntries(searches.at(-1)), { city: 'bnei-brak', category: 'food', q: 'Atlas', openNow: 'true' });
   assert.equal(await page.locator('main img').count(), 0);
   assert.equal(images.length, beforeImages);
+  assert.deepEqual(
+    { compactHero: heroHeights.map(height => height < 320), categoryHeaderLines },
+    { compactHero: [true, true, true], categoryHeaderLines: 1 },
+    `hero heights at 800px, 560px and 320px: ${heroHeights.join(', ')}; category heading at 320px`,
+  );
 });
