@@ -1,7 +1,7 @@
 # Bootstrap the local runtime and public contract
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: no
 Level: 3
@@ -34,9 +34,10 @@ prints Verified project smoke
 - **Proof**: `node plans/discovery/verify.mjs smoke` exited 0 and printed `Verified project smoke` after successful typecheck, build, and two boot tests with zero skips. The server test checked HTML and its JavaScript asset plus a JSON API 404. Chromium checked RTL rendering and same-origin requests. Lint and both targeted test wrappers exited 0. The targets each reported one passing bootstrap test. The full Test command was left to the conductor's gate.
 - **Decisions**: Node 24.24.0 and npm 11.21.3 generated the lock. Direct runtime pins are Nest common/core/platform-express 11.2.14, React and React DOM 19.3.1, reflect-metadata 0.2.2, rxjs 7.8.2, and @hebcal/core 6.17.1. Direct dev pins are TypeScript 5.9.3, Vite 8.4.4, React Vite plugin 6.3.1, Tailwind and its Vite plugin 4.3.5, ESLint 10.17.0, typescript-eslint 8.76.0, Playwright 1.63.0, and Node/React/React DOM types 24.19.5/19.3.4/19.3.0. Existing Playwright Chromium launched successfully. npm reported the optional fsevents install-script notice during clean install, and install and smoke completed successfully.
 - **Shortcuts taken**: none.
+- **Review fixes**: The build clears generated `server/dist` before tsc, so both server test runners discover only current outputs. With two temporary TypeScript tests, deleting one source previously still ran both tests. The fixed `test:server` ran two tests before deletion and only the remaining test after deletion. The obsolete JS output was absent. Removing the final source restored server bootstrap coverage. Fresh smoke passed both built-app tests with zero skips and printed `Verified project smoke`. Lint and the web target passed.
 - **For later tickets**: The server entry is `server/dist/server/src/main.js`; `PORT=0 npm start` announces its loopback URL as a standalone line. The server and browser test patterns are `server/test/**/*.test.ts` and `web/test/**/*.test.mjs`. The locked Hebcal API accepts `new GeoLocation(name, latitude, longitude, 0, 'Asia/Jerusalem')` and `new Zmanim(location, date).sunset()`. With June 12, 2026 at noon UTC and the Bnei Brak coordinates, this returned `2026-06-12T16:47:20.000Z`.
 
-Handoff: The locked runtime and bootstrap tests are ready. Both lanes can add tests under their respective test paths and share the public types in `shared/discovery.ts`.
+Handoff: The locked runtime and bootstrap tests are ready. Both lanes can add tests under their respective test paths and share the public types in `shared/discovery.ts`. Each build refreshes the generated server output before compiling the current test sources.
 
 ## Review findings (round 1, single review)
 

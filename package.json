@@ -8,7 +8,7 @@
     "npm": "11.x"
   },
   "scripts": {
-    "build": "tsc -p server/tsconfig.json && vite build --config web/vite.config.ts",
+    "build": "node -e \"require('node:fs').rmSync('server/dist', { recursive: true, force: true })\" && tsc -p server/tsconfig.json && vite build --config web/vite.config.ts",
     "start": "node server/dist/server/src/main.js",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
     "lint": "eslint shared server web tests",
