@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: submitted
+Status: open
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -93,3 +93,7 @@ npm failed: 1
 ## Review findings (round 1, test first)
 
 no commit between base and HEAD changes only test files. Commit the failing test alone first, then the code. A test commit does not count when earlier commits already changed production files. If the test and the code are in one commit (or the test commit sits on top of code that is already there), recover: revert that commit, commit the test files alone, then restore the production files in a later commit (git checkout <the old commit> -- <paths>). Do not rewrite history.
+
+## Review findings (round 2, test first)
+
+inconclusive test-first proof at 2a7170ce0b (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.
