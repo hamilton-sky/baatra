@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -44,7 +44,11 @@ prints Verified project test:server
 - **Decisions** — Normalize with NFKC, fold per code point using built-in case conversions with default folding rules for Cherokee and dotless i, and compare with literal substring matching. This adds no runtime dependency. A comparison against Python's Unicode 17 casefold matched all 154,901 assigned, NFKC-stable characters checked.
 - **Proof** — After the fix, `node plans/discovery/verify.mjs test:server` exited 0 with 8 passes, no skips, and `Verified project test:server`. Lint and typecheck exited 0 with their verification markers. The full green Test remains with the conductor.
 
-Handoff: Search uses normalized Unicode case folding for names and neighborhoods, including folds that expand into multiple characters. The server story is ready for verification.
+- **Review fix, canonical equivalence after case folding** — The HTTP regression in `server/test/directory-search.test.ts` exercises `ΐ` and `Ϊ́` in both directions in names and neighborhoods. At test-only commit `b636d36` on claim `15d3693`, `node plans/discovery/verify.mjs test` exited 1 with 16 passes and one failure. The `Ϊ́name` query missed `atlas-bakery`.
+- **Decision** — Apply NFC after folding in `server/src/directory.service.ts` so the keyword and both searchable fields have a common canonical form for literal substring comparison.
+- **Proof** — `node plans/discovery/verify.mjs test:server` exited 0 with 8 passes, zero failures or skips, and `Verified project test:server`. Lint and typecheck exited 0 with their verification markers. The full green Test was left to the conductor's gate.
+
+Handoff: Search normalizes folded keywords, names, and neighborhoods to NFC. Both directions of the accented Greek regression pass through the production HTTP endpoint.
 
 ## Review findings (round 1, checkpoint, gate (full))
 

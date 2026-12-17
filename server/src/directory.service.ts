@@ -27,7 +27,8 @@ function foldSearchText(text: string): string {
       folded += character.toLowerCase().toUpperCase().toLowerCase();
     }
   }
-  return folded;
+  // Case folding can leave canonically equivalent combining sequences in different forms.
+  return folded.normalize('NFC');
 }
 
 function parseSearch(url: string) {
