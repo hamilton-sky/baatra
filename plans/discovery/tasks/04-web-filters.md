@@ -1,7 +1,7 @@
 # Build Hebrew city and filter interactions
 
 Type: task
-Status: submitted
+Status: resolved
 Blocked by: 01
 Test first: yes
 Level: 2
