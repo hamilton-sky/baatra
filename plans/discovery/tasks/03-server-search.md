@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -40,7 +40,11 @@ prints Verified project test:server
 
 - **Server story review fix** — On retry base `3a62c5c`, added a production HTTP test for `Σ` and `οσ` against `ΟΣ` in a name and a neighborhood, as well as normalized fullwidth punctuation and literal metacharacters. At test-only commit `ac307f4`, the full Test command exited 1 with 13 passes and one failure. The `Σ` search returned an empty list instead of the two expected IDs. The service now compiles one escaped pattern per keyword and uses ECMAScript Unicode simple case folding on NFKC-normalized text. With the test unchanged, `node plans/discovery/verify.mjs test:server` exited 0 with eight passes, zero failures or skips, and `Verified project test:server`. Lint exited 0 with `Verified project lint`. The full green Test remains with the conductor.
 
-Handoff: Search now matches normalized caseless substrings across business names and neighborhoods while preserving literal punctuation. The server story is ready for verification.
+- **Review fixes, multi-character case folds** — The production HTTP regression covers both business names and neighborhoods with `Straße`, `STRAẞE`, and the queries `STRASSE` and `straße`. It also distinguishes default folding of dotless i and retains all Greek sigma and literal punctuation assertions. At test-only commit `9c29c76`, `node plans/discovery/verify.mjs test` exited 1 with 16 passes and one failure. `STRASSE` returned an empty list instead of both IDs.
+- **Decisions** — Normalize with NFKC, fold per code point using built-in case conversions with default folding rules for Cherokee and dotless i, and compare with literal substring matching. This adds no runtime dependency. A comparison against Python's Unicode 17 casefold matched all 154,901 assigned, NFKC-stable characters checked.
+- **Proof** — After the fix, `node plans/discovery/verify.mjs test:server` exited 0 with 8 passes, no skips, and `Verified project test:server`. Lint and typecheck exited 0 with their verification markers. The full green Test remains with the conductor.
+
+Handoff: Search uses normalized Unicode case folding for names and neighborhoods, including folds that expand into multiple characters. The server story is ready for verification.
 
 ## Review findings (round 1, checkpoint, gate (full))
 

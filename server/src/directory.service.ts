@@ -14,9 +14,20 @@ function invalidSearch(): never {
   throw new HttpException(body, HttpStatus.BAD_REQUEST);
 }
 
-function keywordPattern(keyword: string): RegExp {
-  const literal = keyword.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(literal, 'iu');
+function foldSearchText(text: string): string {
+  let folded = '';
+  for (const character of text.normalize('NFKC')) {
+    // Default case folding preserves dotless i and uses uppercase for Cherokee.
+    if (character === 'ı') {
+      folded += character;
+    } else if (/\p{Script=Cherokee}/u.test(character)) {
+      folded += character.toUpperCase();
+    } else {
+      // Case each code point independently to expand sharp s and avoid contextual final sigma.
+      folded += character.toLowerCase().toUpperCase().toLowerCase();
+    }
+  }
+  return folded;
 }
 
 function parseSearch(url: string) {
@@ -79,14 +90,14 @@ export class DirectoryService {
     const location = snapshot.cities.find(({ id }) => id === city);
     if (!location) invalidSearch();
 
-    const matchKeyword = keyword && keywordPattern(keyword);
+    const foldedKeyword = keyword && foldSearchText(keyword);
     const getHours = hoursForSearch(now, location, this.options.sunset ?? israelSunset);
     const results: SearchResponse['results'] = [];
     for (const listing of snapshot.listings) {
       if (listing.approval !== 'approved' || listing.city !== city ||
           (filterCategory !== null && listing.category !== filterCategory) ||
-          (matchKeyword && !matchKeyword.test(listing.name.normalize('NFKC')) &&
-            !matchKeyword.test(listing.neighborhood.normalize('NFKC')))) {
+          (foldedKeyword && !foldSearchText(listing.name).includes(foldedKeyword) &&
+            !foldSearchText(listing.neighborhood).includes(foldedKeyword))) {
         continue;
       }
 
