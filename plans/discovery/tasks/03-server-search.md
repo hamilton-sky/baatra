@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: submitted
+Status: resolved
 Blocked by: 02
 Test first: yes
 Level: 3
