@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 200">
+  <defs>
+    <pattern id="mortar" width="38" height="17" patternUnits="userSpaceOnUse">
+      <path d="M0 1h38M19 1v8M0 9h38M0 9v8" fill="none" stroke="#877560" stroke-width=".6" opacity=".28"/>
+    </pattern>
+  </defs>
+  <path fill="#e5eadb" d="M0 0h420v200H0z"/>
+  <ellipse cx="216" cy="100" rx="179" ry="87" fill="#fff5de" opacity=".44"/>
+  <g stroke="#506255" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+    <g opacity=".48">
+      <path d="M44 176v-65h79v65zm250 0V84h75v92z" fill="#e8d4ab"/>
+      <path d="M38 111h90m163-27h83M50 103h69m181-27h64"/>
+      <path d="M58 138v-16h18v16zm31 0v-16h18v16zm222-12v-22h16v22zm27 0v-22h16v22z" fill="#f9edcf"/>
+      <path d="M70 104V90m-7 5 7-5 7 5m257-19V65m-10 5h20"/>
+    </g>
+    <path d="M119 178V42h184v136z" fill="#e8d4ab"/>
+    <path d="M119 178V42h184v136z" fill="url(#mortar)" stroke="none"/>
+    <path d="m115 43 1-8 190 1v7z" fill="#94aa87"/>
+    <path d="M168 70v-21h83v21z" fill="#f5e6c6"/>
+    <path d="M129 95h168l-25-25H152z" fill="#a8ba91"/>
+<path d="M138 105h85v46h-85z" fill="#5f8472"/><path d="M178 106v44m-36-6h78" stroke="#dedaba"/>
+<path d="M238 177v-60q20-28 42 0v60z" fill="#476c5a"/><path d="M247 172v-53q12-15 24 0v53m-22-20h5" stroke="#bccbae"/>
+<path d="m195 61 13-13 14 13m-23-2v9h19v-9m-13 9v-6h6v6" fill="none"/>
+<path d="M149 141q-3-13 11-16 11 1 8 16m23 0q-7-18 8-20 14 0 11 20" fill="#cba279"/>
+    <path d="M28 178h366M56 187h69m14 0h42m58-1h101m11 0h21" opacity=".55"/>
+    <path d="M350 149c-21 1-23-22-12-29-7-16 19-29 30-13 16 1 17 24 7 34-6 6-15 9-25 8Z" fill="#829e88"/>
+    <path d="M358 177v-54m0 19 12-12m-12 9-10-9"/>
+    <path d="M107 166c-12-6-12-19-6-18 5 0 7 7 7 13 3-12 11-16 14-11 2 7-8 14-15 16m-10 0h22l-4 12h-15z" fill="#94aa87"/>
+    <path d="M304 175h28l-4-10h-20z" fill="#94aa87"/>
+  </g>
+</svg>
