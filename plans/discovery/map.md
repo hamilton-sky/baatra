@@ -24,3 +24,5 @@ A Hebrew RTL directory served locally on one origin. Residents pick a city, comb
 ## Open questions
 
 None.
+
+- 04 — Added the Hebrew city-first interface and relative search with validated session restore, persistent status and retry.

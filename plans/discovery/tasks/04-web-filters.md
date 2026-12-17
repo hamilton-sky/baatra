@@ -1,7 +1,7 @@
 # Build Hebrew city and filter interactions
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 01
 Test first: yes
 Level: 2
@@ -31,3 +31,11 @@ needs Chromium
 - spec.md and commands.md
 
 ## Answer
+
+- **Built** — A Hebrew RTL discovery page with a native city selector, five original category icons, combined filters, request validation, session restore, one persistent status region and a compact results list. Added setup and fixture instructions to the README.
+- **Proof** — At `5cbe2eb`, `node plans/discovery/verify.mjs test:web` loaded the RTL shell in Chromium and failed on the missing city selector (0 versus 1). The final run exited 0 with 3 passing Chromium tests, zero skips and `Verified project test:web`. Coverage included keyboard category selection and visible focus, a 320px viewport without overflow, session reload and invalidation, combined query parameters, out-of-order results, malformed responses and filtered retry. The typecheck and lint wrappers also exited 0 and printed their verification lines. The full Test command was left to the conductor's gate.
+- **Decisions** — Store only the city in the session and restore it after validating the current city response. Use relative fetches with abort controllers and query-keyed results. Keep the city scene inline so it adds no image request.
+- **Shortcuts taken** — none.
+- **For later tickets** — Replace the interim list in `App.tsx` with the two result views. Keep mode state independent of search and preserve the status region, filter controls and original result order.
+
+Handoff: The city and filter flow is ready for verification. Ticket 05 can render the validated listings array in both views without changing its fetch and retry lifecycle.
