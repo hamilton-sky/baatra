@@ -1,19 +1,19 @@
-import { Controller, Get, Header, HttpException, HttpStatus } from '@nestjs/common';
-import type { CitiesResponse, DirectoryError } from '../../shared/discovery.js';
-import { DirectoryDataError, loadDirectory } from './directory.data.js';
+import { Controller, Get, Header, Req } from '@nestjs/common';
+import { DirectoryService } from './directory.service.js';
 
 @Controller('api')
 export class DirectoryController {
+  constructor(private readonly directory: DirectoryService) {}
+
   @Get('cities')
   @Header('Cache-Control', 'no-store')
-  async cities(): Promise<CitiesResponse> {
-    try {
-      const { cities } = await loadDirectory();
-      return { cities: cities.map(({ id, name }) => ({ id, name })) };
-    } catch (error) {
-      if (!(error instanceof DirectoryDataError)) throw error;
-      const body: DirectoryError = { error: 'directory_unavailable' };
-      throw new HttpException(body, HttpStatus.SERVICE_UNAVAILABLE, { cause: error });
-    }
+  cities() {
+    return this.directory.cities();
+  }
+
+  @Get('search')
+  @Header('Cache-Control', 'no-store')
+  search(@Req() request: { originalUrl: string }) {
+    return this.directory.search(request.originalUrl);
   }
 }
