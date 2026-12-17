@@ -113,3 +113,28 @@ test('cities expose the ordered public projection while the checked-in fixture s
   await replace(JSON.stringify({ cities: added, listings }));
   assert.equal((await request()).status, 200);
 });
+
+for (const endpoint of ['/api/cities', '/api/search?city=bnei-brak']) {
+  test(`${endpoint} rejects malformed UTF-8 in a directory snapshot`, async (t) => {
+    const temp = await mkdtemp(resolve('server/dist/directory-'));
+    t.after(() => rm(temp, { recursive: true, force: true }));
+    const path = resolve(temp, 'snapshot.json');
+    const city = { ...cities[0], name: 'Bnei Brak' };
+    const beforeName = '{"cities":[{"name":"';
+    const afterName = `","id":"${city.id}","latitude":${city.latitude},"longitude":${city.longitude}}],"listings":[]}`;
+    await writeFile(path, beforeName + city.name + afterName);
+    const origin = await startApp(t, path);
+    const request = () => fetch(origin + endpoint);
+    assert.equal((await request()).status, 200);
+
+    await writeFile(path, Buffer.concat([
+      Buffer.from(beforeName),
+      Buffer.from([0xff]),
+      Buffer.from(afterName),
+    ]));
+    const unavailable = await request();
+    assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await unavailable.json(), { error: 'directory_unavailable' });
+  });
+}
