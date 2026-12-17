@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -125,3 +125,22 @@ FEATURE
 STATUS: done
 EVIDENCE: At c0bc1c9, `node plans/discovery/verify.mjs test:server` exited 0 with 8 passed and printed `Verified project test:server`. Additional search probes returned 400 for an encoded duplicate key, malformed UTF-8 and an embedded control character. The approved test command refreshed ignored build outputs. `git status --short` remained clean.
 REVIEW: PASS
+
+## Review findings (round 2, checkpoint, story review of server)
+
+FEATURE
+- tickets met: 02, 03 for the assigned integration and quality checks
+
+STATUS: done
+EVIDENCE: `git diff --check 49fb0d04..HEAD -- server` exited 0. A read-only loopback probe confirmed eight malformed queries returned 400 and a fullwidth keyword returned only the approved listing with `Cache-Control: no-store`.
+REVIEW: PASS
+
+FEATURE
+- tickets met: 02 | NOT MET: 03: Unicode-normalized, case-insensitive keyword matching
+
+1. blocker server/src/directory.service.ts:17 (ticket 03): Searching for `Ϊ́` misses a listing containing its lowercase equivalent `ΐ`. Case folding produces canonically equivalent but distinct code-point sequences, and the substring comparison treats them as different. Normalize both folded strings before matching and cover this pair in the HTTP test. (no rule)
+
+ENGINEERING: {"action":"inform","summary":"Live search rejected encoded duplicate keys and malformed UTF-8 with HTTP 400.","reason":"Hostile input probes exercised the actual Nest endpoint."}
+STATUS: fail
+EVIDENCE: `node plans/discovery/verify.mjs test:server` exited 0 with 8 passes and printed `Verified project test:server`. A Node probe reproduced the mismatched fold sequences. The build produced artifacts under `server/dist` and `web/dist`.
+REVIEW: FAIL
