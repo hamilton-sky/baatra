@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -35,9 +35,10 @@ prints Verified project test:server
 - **Proof** — At test-only commit `72e7bdd`, `node plans/discovery/verify.mjs test` exited 1 with `404 !== 200` for search after the cities request returned HTTP 200. Three other tests passed. The test file is unchanged in the implementation commit. After implementation, `node plans/discovery/verify.mjs test:server` exited 0 with five passing tests, zero skips, and `Verified project test:server`. Coverage includes all fixture canaries, malformed and duplicate query inputs, public allowlists, both Friday dates and all three offsets, exact open and close edges, the earlier scheduled close, a holiday weekday, a closed weekend, a Pacific/Kiritimati process with differing UTC and Israel dates, invalid and throwing sunsets, and reloading and rejecting invalid snapshots. Lint and typecheck each exited 0 with their verification marker. Full green Test was left to the conductor’s gate.
 - **Decisions** — Strictly validate raw query pairs before parsing with URLSearchParams. Capture time once per search and calculate sunset once per Friday city request. Pass the Israel date to the locked Hebcal constructor via its host-local civil date fields and compare the cutoff as an exact instant.
 - **Shortcuts taken** — none.
+- **Review fixes** — The checkpoint logged all five server tests passing. Its only failure was the browser results test at `web/test/results.test.mjs:48`, which timed out selecting the city after Vite logged `ENOTEMPTY` renaming `node_modules/.vite/deps_temp_d438da84` to `node_modules/.vite/deps`. The filters and results tests launch separate Vite instances with the same config and default cache while the full test command runs the files concurrently. The failing test uses Playwright responses for both API routes and never calls the ticket 03 server. Run alone, `node --test web/test/results.test.mjs` passed (1/1). At the retry base `cd36099`, the server tree matched the original implementation commit `eeaa6a7`. A fresh `node plans/discovery/verify.mjs test:server` exited 0 with 5 passing tests, no failures or skips, and `Verified project test:server`. The checkpoint evidence points to contention in the browser test tooling.
 - **For later tickets** — The API reads fresh snapshots, projects approved records in fixture order, and accepts the contracted filters. Acceptance can import `createDirectoryApp` to supply an explicit data file and injected test clock or sunset.
 
-Handoff: The production search API and test seam are ready for verification. Friday tests can import the compiled directory app factory and then bind loopback port 0.
+Handoff: The production search API and test seam are ready for verification. Friday tests can import the compiled directory app factory and bind loopback port 0. The web story review should check isolation of the Vite dependency cache across its browser test files.
 
 ## Review findings (round 1, checkpoint, gate (full))
 
