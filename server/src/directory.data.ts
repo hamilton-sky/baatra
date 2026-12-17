@@ -110,7 +110,9 @@ function validateSnapshot(value: unknown): DirectorySnapshot {
 export async function loadDirectory(path: string = directoryFile): Promise<DirectorySnapshot> {
   let value: unknown;
   try {
-    value = JSON.parse(await readFile(path, 'utf8'));
+    const bytes = await readFile(path);
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    value = JSON.parse(decoder.decode(bytes));
   } catch (cause) {
     throw new DirectoryDataError('Unable to read or parse the directory snapshot', { cause });
   }

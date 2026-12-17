@@ -1,7 +1,7 @@
 # Load validated synthetic snapshots and list cities
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 01
 Test first: yes
 Level: 3
@@ -37,7 +37,12 @@ prints Verified project test:server
 - **Shortcuts taken** — none.
 - **For later tickets** — Reuse `loadDirectory(path)` and `DirectoryDataError` from `directory.data.ts`. Optional Friday offsets are preserved in the loaded data. The hours computation applies the default of 60.
 
-Handoff: The production city endpoint and server-only fixture are ready. Ticket 03 can reuse the loader and pass the explicit fixture path from the directory app seam.
+- **Review fixes** — Decode snapshot bytes as strict UTF-8 before parsing JSON. Decode failures take the same DirectoryDataError path as read and parse failures. Each endpoint returned HTTP 200 for malformed bytes at test-only commit `397b756`, with 5 passes and 2 failures. After the fix, `node plans/discovery/verify.mjs test:server` exited 0 with 7 passes, zero skips and `Verified project test:server`. Both endpoints returned the generic 503 body with `Cache-Control: no-store`. Lint passed. The full green Test command is left to the conductor's gate.
+- **Test-first send-back** — Replayed the exact historical `node plans/discovery/verify.mjs test` under Node 24.24.0 in detached checkouts with independent lockfile installs. At `1694ac8`, the city route returned 404 instead of 200 and both bootstrap tests passed (2 pass, 1 fail, exit 1). At `397b756`, both routes returned 200 instead of 503. The first, cold full run also reported a Vite dependency-cache rename error (`ENOTEMPTY`) and a browser timeout (10 pass, 3 fail, exit 1). On the same checkout with the cache populated, the exact full command exited 1 with 11 pass, 2 fail and zero skips. Both failures were the intended HTTP assertions. The historical `test:server` target reproduced just those two failures (5 pass, 2 fail, zero skips, exit 1). On the retry branch the same server target exited 0 with 7 pass, zero skips and `Verified project test:server`. Lint also exited 0 and printed `Verified project lint`. The cold Vite race belongs to the web lane.
+- **Retry decision** — Keep the UTF-8 BOM visible to JSON.parse so snapshots with a BOM retain their previous rejection behavior.
+- **For ticket 03** — The checkpoint's Unicode search finding belongs to ticket 03. Contextual lowercasing omits an approved listing named `ΟΣ` for the query `Σ` or `οσ`. Add a search regression and match normalized queries and searchable fields with Unicode case folding or equivalent matching.
+
+Handoff: The shared loader now rejects malformed UTF-8 for cities and search. Ticket 03 still needs the independent Unicode substring fix.
 
 ## Review findings (round 2, checkpoint, story review of server)
 
@@ -60,3 +65,7 @@ ENGINEERING: {"action":"inform","summary":"Two server contract gaps remain","rea
 STATUS: fail
 EVIDENCE: `node plans/discovery/verify.mjs test:server` at `1f76495` exited 0, passed 5 tests and printed `Verified project test:server`. It left ignored `server/dist` and `web/dist` build output. Node 24 probes confirmed silent UTF-8 replacement and the sigma mismatch.
 REVIEW: FAIL
+
+## Review findings (round 1, test first)
+
+inconclusive test-first proof at 397b756eea (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.

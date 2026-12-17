@@ -24,6 +24,7 @@ A Hebrew RTL directory served locally on one origin. Residents pick a city, comb
 - 02 — Validate each freshly read server snapshot before projecting the city list.
 - 03 — Serve validated approved-only search and derive Friday closing from the Israel civil date.
 
+- 02 — Reject malformed UTF-8 before JSON parsing so both directory endpoints fail closed.
 
 ## Open questions
 
