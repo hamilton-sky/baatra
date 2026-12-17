@@ -37,3 +37,5 @@ None.
 - 05 — Isolated the results browser test cache, removed excess selected-city hero height and kept the category heading intact at 320px.
 
 - 03 — Match normalized names and neighborhoods with Unicode caseless search and literal punctuation.
+
+- 05 — Verified keyword retention and request-free Economic results for an unseen illustration, and added a singular Hebrew result announcement.

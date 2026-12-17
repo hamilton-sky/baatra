@@ -123,6 +123,7 @@ export function App() {
   else if (cities.data.length === 0) status = 'אין ערים זמינות כרגע';
   else if (city && (!current || current.state === 'loading')) status = 'מחפשים עסקים…';
   else if (current?.state === 'error') status = 'לא הצלחנו לטעון את התוצאות';
+  else if (listings?.length === 1) status = 'נמצא עסק אחד';
   else if (listings) status = listings.length ? `${listings.length} עסקים נמצאו` : 'לא נמצאו עסקים מתאימים';
 
   return (

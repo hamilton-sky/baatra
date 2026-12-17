@@ -1,7 +1,7 @@
 # Render visual and economic results
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 04
 Test first: yes
 Level: 2
@@ -39,6 +39,8 @@ needs Chromium
 - **Review fixes** — The conductor independently replayed `node plans/discovery/verify.mjs test` from an isolated copy of `52c5a2a961` with Node 24. It exited 1 with six tests passing and one `ERR_ASSERTION` at the missing Economic toggle (`0 !== 1`), with zero skips and successful browser setup. The builder reran `node plans/discovery/verify.mjs test:web` in the completed lane and observed four Chromium tests passing, zero skips and `Verified project test:web`. Typecheck and lint also passed. The replay confirms the original test-only commit demonstrates the expected product failure.
 - **Round 3 review fixes and proof** — The results browser server uses a unique temporary Vite cache under the lane's `node_modules` and removes it after closing Vite. The 320px hero minimum now applies only before city selection. Phone-width table headers use 2px inline padding so קטגוריה fits on one line while the table keeps its gutters and 44px call target.
 - **Round 3 test-first evidence** — At test-only commit `75591de`, `node plans/discovery/verify.mjs test:web` exited 1 with 3 passed, 0 skipped and one browser assertion failure. The selected hero measured 320px at each of 800px, 560px and 320px, and the category heading occupied two lines. After the CSS fix, the same check started with both default Vite cache paths absent, exited 0 with 4 passed and 0 skipped, and printed `Verified project test:web`.
+- **Latest review fixes and proof** — The Chromium test now enters Atlas before switching modes, checks city, category, keyword and Open Now after the toggle, and counts zero toggle-triggered searches. A later Economic query renders a result whose bundled illustration was previously unseen and makes zero image requests. The single-result live region announces נמצא עסק אחד.
+- **Latest test-first evidence** — At test-only commit `92a7778`, `node plans/discovery/verify.mjs test:web` exited 1 with six passed, zero skipped and an `ERR_ASSERTION` comparing the actual 1 עסקים נמצאו with the expected נמצא עסק אחד. With the App change and the same test, the command exited 0 with seven passed, zero skipped and `Verified project test:web`. The typecheck and lint wrappers also exited 0. The full Test command is left to the conductor's gate.
 - **For later tickets** — Use the host Chromium and Node 24 (`/opt/homebrew/opt/node@24/bin`). The standalone acceptance run and real-server browser observations remain pending.
 
 Handoff: The web story now renders the shared result payload as either a source-ordered illustrated grid or a request-free compact table. The final checkpoint can exercise both against the live local server.
