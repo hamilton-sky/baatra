@@ -1,7 +1,7 @@
 # Render visual and economic results
 
 Type: task
-Status: submitted
+Status: resolved
 Blocked by: 04
 Test first: yes
 Level: 2
