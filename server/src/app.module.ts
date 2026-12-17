@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DirectoryController } from './directory.controller.js';
 
-@Module({})
+@Module({ controllers: [DirectoryController] })
 export class AppModule {}

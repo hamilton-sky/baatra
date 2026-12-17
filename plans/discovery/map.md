@@ -21,6 +21,8 @@ A Hebrew RTL directory served locally on one origin. Residents pick a city, comb
 - 01 — Locked the ESM runtime, shared API types and same-origin loopback bootstrap with HTTP and Chromium smoke coverage.
 
 
+- 02 — Validate each freshly read server snapshot before projecting the city list.
+
 ## Open questions
 
 None.
