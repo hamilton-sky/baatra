@@ -1,7 +1,7 @@
 # Render visual and economic results
 
 Type: task
-Status: submitted
+Status: open
 Blocked by: 04
 Test first: yes
 Level: 2
@@ -39,3 +39,7 @@ needs Chromium
 - **For later tickets** — Use the host Chromium and Node 24 (`/opt/homebrew/opt/node@24/bin`). The standalone acceptance run and real-server browser observations remain pending.
 
 Handoff: The web story now renders the shared result payload as either a source-ordered illustrated grid or a request-free compact table. The final checkpoint can exercise both against the live local server.
+
+## Review findings (round 1, test first)
+
+inconclusive test-first proof at 52c5a2a961 (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.
