@@ -52,9 +52,7 @@ test('city gates search, restores a valid session choice and clears a stale one'
   assert.equal(await city.inputValue(), '');
   assert.equal(searches.length, 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
-  await city.focus();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await city.selectOption('bnei-brak');
   await visible(page.getByText('עסק לדוגמה', { exact: true }));
   const food = page.getByRole('button', { name: 'אוכל', exact: true });
   await food.focus();
