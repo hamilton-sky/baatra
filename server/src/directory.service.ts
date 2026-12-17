@@ -1,0 +1,94 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+import { categories, type CitiesResponse, type DirectoryError, type SearchResponse } from '../../shared/discovery.js';
+import { DirectoryDataError, loadDirectory } from './directory.data.js';
+import { hoursForSearch, israelSunset, type Sunset } from './israel-hours.js';
+
+export interface DirectoryOptions {
+  directoryFile: string;
+  now?: () => Date;
+  sunset?: Sunset;
+}
+
+function invalidSearch(): never {
+  const body: DirectoryError = { error: 'invalid_search' };
+  throw new HttpException(body, HttpStatus.BAD_REQUEST);
+}
+
+function normalize(text: string) {
+  return text.normalize('NFKC').toLowerCase();
+}
+
+function parseSearch(url: string) {
+  const raw = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+  for (const pair of raw.split('&')) {
+    if (!pair.includes('=')) invalidSearch();
+    try {
+      // URLSearchParams replaces malformed UTF-8 and leaves incomplete percent escapes intact.
+      decodeURIComponent(pair);
+    } catch {
+      invalidSearch();
+    }
+  }
+
+  const query = new URLSearchParams(raw);
+  const seen = new Set<string>();
+  for (const [key, value] of query) {
+    if (!['city', 'category', 'q', 'openNow'].includes(key) || seen.has(key) || !value) invalidSearch();
+    seen.add(key);
+  }
+
+  const city = query.get('city');
+  const category = query.get('category');
+  const q = query.get('q');
+  const openNow = query.get('openNow');
+  const keyword = q?.trim();
+  if (!city || (category !== null && !categories.some(value => value === category)) ||
+      (openNow !== null && openNow !== 'true' && openNow !== 'false') ||
+      (q !== null && (!keyword || [...keyword].length > 100 || /\p{Cc}/u.test(q)))) {
+    invalidSearch();
+  }
+  return { city, category, keyword: keyword && normalize(keyword), openNow: openNow === 'true' };
+}
+
+export class DirectoryService {
+  constructor(private readonly options: DirectoryOptions) {}
+
+  private async snapshot() {
+    try {
+      return await loadDirectory(this.options.directoryFile);
+    } catch (error) {
+      if (!(error instanceof DirectoryDataError)) throw error;
+      const body: DirectoryError = { error: 'directory_unavailable' };
+      throw new HttpException(body, HttpStatus.SERVICE_UNAVAILABLE, { cause: error });
+    }
+  }
+
+  async cities(): Promise<CitiesResponse> {
+    const { cities } = await this.snapshot();
+    return { cities: cities.map(({ id, name }) => ({ id, name })) };
+  }
+
+  async search(url: string): Promise<SearchResponse> {
+    const { city, category: filterCategory, keyword, openNow } = parseSearch(url);
+    const now = this.options.now?.() ?? new Date();
+    const snapshot = await this.snapshot();
+    const location = snapshot.cities.find(({ id }) => id === city);
+    if (!location) invalidSearch();
+
+    const getHours = hoursForSearch(now, location, this.options.sunset ?? israelSunset);
+    const results: SearchResponse['results'] = [];
+    for (const listing of snapshot.listings) {
+      if (listing.approval !== 'approved' || listing.city !== city ||
+          (filterCategory !== null && listing.category !== filterCategory) ||
+          (keyword && !normalize(listing.name).includes(keyword) && !normalize(listing.neighborhood).includes(keyword))) {
+        continue;
+      }
+
+      const { status, hours } = getHours(listing);
+      if (openNow && status !== 'open') continue;
+      const { id, name, category, neighborhood, phone, illustration } = listing;
+      results.push({ id, name, category, neighborhood, cityName: location.name, phone, illustration, status, hours });
+    }
+    return { results };
+  }
+}
