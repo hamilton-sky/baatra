@@ -1,7 +1,7 @@
 # Load validated synthetic snapshots and list cities
 
 Type: task
-Status: submitted
+Status: resolved
 Blocked by: 01
 Test first: yes
 Level: 3
