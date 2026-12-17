@@ -26,3 +26,109 @@ test('the rendered Hebrew directory has a city selector', async (t) => {
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   assert.equal(await page.getByRole('combobox', { name: 'העיר שלי' }).count(), 1, 'city selector exists');
 });
+
+const cities = [{ id: 'bnei-brak', name: 'בני ברק' }, { id: 'jerusalem', name: 'ירושלים' }];
+const result = name => ({ results: [{
+  id: 'shop', name, category: 'food', neighborhood: 'מרכז', cityName: 'בני ברק',
+  phone: '+15550100101', illustration: 'food', status: 'open',
+  hours: { opens: '08:00', closes: '22:00', fridayClosingAvailable: null },
+}] });
+const visible = locator => locator.waitFor({ timeout: 5000 });
+
+test('city gates search, restores a valid session choice and clears a stale one', async (t) => {
+  const { origin, page } = await openBrowser(t);
+  let available = cities;
+  const searches = [];
+  await page.route('**/api/cities', route => route.fulfill({ json: { cities: available } }));
+  await page.route('**/api/search?*', route => {
+    searches.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: result('עסק לדוגמה') });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(origin);
+  const city = page.getByRole('combobox', { name: 'העיר שלי' });
+  await visible(city);
+  await city.locator('option[value="bnei-brak"]').waitFor({ state: 'attached', timeout: 5000 });
+  assert.equal(await city.inputValue(), '');
+  assert.equal(searches.length, 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await city.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await visible(page.getByText('עסק לדוגמה', { exact: true }));
+  const food = page.getByRole('button', { name: 'אוכל', exact: true });
+  await food.focus();
+  assert.equal(await food.evaluate(el => el.matches(':focus-visible')), true);
+  await page.keyboard.press('Space');
+  await page.getByRole('textbox', { name: 'חיפוש' }).fill('Atlas');
+  const request = page.waitForRequest(req => new URL(req.url()).searchParams.get('openNow') === 'true');
+  await page.getByText('פתוח עכשיו', { exact: true }).click();
+  await request;
+  await visible(page.getByText('עסק לדוגמה', { exact: true }));
+  assert.deepEqual(Object.fromEntries(searches.at(-1)), { city: 'bnei-brak', category: 'food', q: 'Atlas', openNow: 'true' });
+  await page.reload();
+  await visible(page.getByText('עסק לדוגמה', { exact: true }));
+  assert.equal(await city.inputValue(), 'bnei-brak');
+  available = cities.slice(1);
+  await page.reload();
+  await city.locator('option[value="jerusalem"]').waitFor({ state: 'attached', timeout: 5000 });
+  assert.equal(await city.inputValue(), '');
+  await visible(page.getByText('בחרו עיר כדי להתחיל בחיפוש', { exact: true }));
+});
+
+test('only the latest search renders and failures can retry with the same query', async (t) => {
+  const { origin, page } = await openBrowser(t);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const queries = [];
+  let fail = true;
+  await page.route('**/api/cities', route => route.fulfill({ json: { cities } }));
+  await page.route('**/api/search?*', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    queries.push(params.toString());
+    switch (params.get('q')) {
+      case 'old':
+        await held;
+        return route.fulfill({ json: result('תוצאה קודמת') });
+      case 'new':
+        return route.fulfill({ json: result('תוצאה חדשה') });
+      case 'shape':
+        return route.fulfill({ json: { results: [{}] } });
+      case 'malformed':
+        return route.fulfill({ body: '{', contentType: 'application/json' });
+      case 'retry':
+        if (fail) return route.fulfill({ status: 503 });
+        return route.fulfill({ json: result('תוצאה חוזרת') });
+      default:
+        return route.fulfill({ json: { results: [] } });
+    }
+  });
+  try {
+    await page.goto(origin);
+    await page.getByRole('combobox').selectOption('bnei-brak');
+    const status = page.getByRole('status');
+    const keyword = page.getByRole('textbox', { name: 'חיפוש' });
+    await visible(status.getByText('לא נמצאו עסקים מתאימים'));
+    const region = await status.elementHandle();
+    await keyword.fill('old');
+    await visible(status.getByText('מחפשים עסקים…'));
+    await keyword.fill('new');
+    await visible(page.getByText('תוצאה חדשה'));
+    release();
+    await page.waitForLoadState('networkidle', { timeout: 5000 });
+    assert.equal(await page.getByText('תוצאה קודמת').count(), 0);
+    for (const q of ['shape', 'malformed', 'retry']) {
+      await keyword.fill(q);
+      await visible(status.getByText('לא הצלחנו לטעון את התוצאות'));
+      assert.equal(await status.evaluate((el, original) => el === original, region), true);
+    }
+    fail = false;
+    const originalQuery = queries.at(-1);
+    await page.getByRole('button', { name: 'ניסיון חוזר' }).click();
+    await visible(page.getByText('תוצאה חוזרת'));
+    assert.equal(queries.at(-1), originalQuery);
+    assert.equal(await keyword.inputValue(), 'retry');
+  } finally {
+    release();
+  }
+});
