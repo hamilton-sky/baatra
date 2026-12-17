@@ -204,7 +204,7 @@ button, select, input[type="checkbox"] { cursor: pointer; }
 @media (max-width: 800px) {
   .categories { gap: 8px; }
   .category { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px; }
-  .hero { min-height: 320px; }
+  .hero:not(.hero--selected) { min-height: 320px; }
 }
 
 @media (max-width: 560px) {
@@ -233,4 +233,5 @@ button, select, input[type="checkbox"] { cursor: pointer; }
   .hero--selected .city-scene { display: none; }
   .hero--selected + .filters { margin-block-start: 12px; }
   .listing-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .listing-table th { padding-inline: 2px; }
 }
