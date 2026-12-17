@@ -43,3 +43,5 @@ None.
 - 05 — Verified keyword retention and request-free Economic results for an unseen illustration, and added a singular Hebrew result announcement.
 
 - 06 — Recorded the combined verification run and separate production Chromium interaction.
+
+- 07 — Documented and checked the Israel-local opening window before the production Chromium probe starts.

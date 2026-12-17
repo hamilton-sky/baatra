@@ -1,7 +1,7 @@
 # Fix the findings of the feature review, round 1
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: no
 Level: 2
@@ -32,3 +32,15 @@ The review of the whole feature (from commit 373eaafae6b4b905f3a9eb7c759893c91b2
 > REVIEW: FAIL
 
 ## Answer
+
+**Built** — Updated `Docs/discovery-verification.md` with the Israel-local opening window and a preflight before production startup.
+
+**Proof** — Extracted the documented shell block with `awk` and ran it with `sh`. It exited 0, with seven same-origin HTTP 200 responses, zero failed requests, 2.846 ms API latency, 21.209 ms visible-result latency and `tel:+15550100101`. Ran the extracted preflight with fixed dates via `node --input-type=module`. Thursday at 07:59:59 and 22:00 and Friday and Saturday at noon exited 1 with the local-time diagnostic. Thursday at 08:00 and 21:59:59 and Sunday at noon exited 0. The full Test command was left to the conductor's gate.
+
+**Decisions** — Use the checked-in directory and real clock so the probe continues to exercise the normal launcher. Limit the documented window to Sunday–Thursday to avoid Friday's variable cutoff.
+
+**Shortcuts taken** — None.
+
+**For later tickets** — The acceptance runner remains available outside the documented production probe window.
+
+Handoff: The production Chromium probe checks the documented opening window before spawning the server and has passed in that window. Its preflight also passed boundary checks.
