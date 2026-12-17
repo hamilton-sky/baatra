@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { categories, type Category, type City, type SearchResult } from '../../shared/discovery';
 import { CategoryIcon, categoryLabels } from './categories';
+import { Results } from './Results';
 import { getCities, searchDirectory } from './discovery-api';
 
 const cityStorageKey = 'baatra.city';
@@ -75,6 +76,7 @@ export function App() {
   const [city, setCity] = useState('');
   const [category, setCategory] = useState<Category>();
   const [keyword, setKeyword] = useState('');
+  const [economic, setEconomic] = useState(false);
   const [openNow, setOpenNow] = useState(false);
   const [cityAttempt, retryCities] = useState(0);
   const [searchAttempt, retrySearch] = useState(0);
@@ -133,7 +135,7 @@ export function App() {
         </div>
       </header>
       <main className="container directory">
-        <section className="hero" aria-labelledby="hero-title">
+        <section className={city ? "hero hero--selected" : "hero"} aria-labelledby="hero-title">
           <div className="hero-copy">
             <h1 id="hero-title">העסקים הטובים<br /> <em>קרובים לבית.</em></h1>
             <p className="hero-intro">מצאו חנויות, בעלי מקצוע ושירותים בעיר שלכם.</p>
@@ -178,17 +180,21 @@ export function App() {
             </label>
           </div>
         </section>
-        <div className="discovery-status" role="status"><span>{status}</span></div>
+        <div className="results-toolbar">
+          <div className="discovery-status" role="status"><span>{status}</span></div>
+          {city && <button type="button" className="view-toggle" aria-pressed={economic} onClick={() => setEconomic(!economic)}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M3 4h14v12H3zM3 8h14M3 12h14M8 4v12" />
+            </svg>
+            תצוגה חסכונית
+          </button>}
+        </div>
         {cities.state === 'error' && <button className="retry" onClick={() => {
           setCities({ state: 'loading' });
           retryCities(count => count + 1);
         }}>ניסיון חוזר</button>}
         {current?.state === 'error' && <button className="retry" onClick={() => retrySearch(count => count + 1)}>ניסיון חוזר</button>}
-        {listings && listings.length > 0 && (
-          <ul className="interim-results" aria-label="תוצאות חיפוש">
-            {listings.map(listing => <li key={listing.id}><bdi>{listing.name}</bdi><bdi>{listing.neighborhood}</bdi></li>)}
-          </ul>
-        )}
+        {listings && listings.length > 0 && <Results listings={listings} economic={economic} />}
       </main>
     </>
   );

@@ -28,3 +28,5 @@ A Hebrew RTL directory served locally on one origin. Residents pick a city, comb
 None.
 
 - 04 — Added the Hebrew city-first interface and relative search with validated session restore, persistent status and retry.
+
+- 05 — Rendered local storefront cards in source-ordered masonry and a compact Hebrew table with a view toggle independent of filtering.
