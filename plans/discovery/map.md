@@ -39,3 +39,5 @@ None.
 - 03 — Match normalized names and neighborhoods with Unicode caseless search and literal punctuation.
 
 - 03 — Fold normalized Unicode search text before literal matching, including multi-character case folds.
+
+- 05 — Verified keyword retention and request-free Economic results for an unseen illustration, and added a singular Hebrew result announcement.

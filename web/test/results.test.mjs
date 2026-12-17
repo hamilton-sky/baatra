@@ -39,6 +39,9 @@ const studio = {
 
 test('visual and economic results preserve filter state and stay usable by keyboard at phone width', async (t) => {
   const { origin, page } = await openBrowser(t);
+  const freshResult = {
+    ...bakery, id: 'cafe', name: 'קפה חדש', phone: '+15550100104', illustration: 'education',
+  };
   const searches = [];
   const images = [];
   page.on('request', request => {
@@ -48,7 +51,9 @@ test('visual and economic results preserve filter state and stay usable by keybo
   await page.route('**/api/search?*', route => {
     const query = new URL(route.request().url()).searchParams;
     searches.push(query);
-    const results = query.has('q') ? [bakery] : [bakery, studio, { ...bakery, id: 'bakery-2', name: 'מעדניית צהריים', phone: '+15550100103' }];
+    let results = [bakery, studio, { ...bakery, id: 'bakery-2', name: 'מעדניית צהריים', phone: '+15550100103' }];
+    if (query.get('q') === 'Atlas') results = [bakery];
+    if (query.get('q') === 'קפה') results = [freshResult];
     return route.fulfill({ json: { results } });
   });
 
@@ -85,6 +90,11 @@ test('visual and economic results preserve filter state and stay usable by keybo
   const openNow = page.getByRole('checkbox', { name: 'פתוח עכשיו' });
   await food.click();
   await Promise.all([page.waitForResponse(response => response.url().includes('openNow=true')), openNow.check()]);
+  const keyword = page.getByRole('textbox', { name: 'חיפוש' });
+  await keyword.fill('Atlas');
+  await page.waitForFunction(() => document.querySelectorAll('article').length === 1);
+  assert.equal(await calls.count(), 1);
+  assert.deepEqual(Object.fromEntries(searches.at(-1)), { city: 'bnei-brak', category: 'food', q: 'Atlas', openNow: 'true' });
   const beforeToggle = searches.length;
   await toggle.click();
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
@@ -94,6 +104,7 @@ test('visual and economic results preserve filter state and stay usable by keybo
   assert.equal(await city.inputValue(), 'bnei-brak');
   assert.equal(await food.getAttribute('aria-pressed'), 'true');
   assert.ok(await openNow.isChecked());
+  assert.equal(await keyword.inputValue(), 'Atlas');
   assert.deepEqual(await table.getByRole('columnheader').allTextContents(), ['עסק', 'קטגוריה', 'מצב', 'מיקום', 'פעולה']);
   assert.deepEqual(await table.locator('th').evaluateAll(headers => headers.map(header => header.scope)), Array(5).fill('col'));
   assert.equal(await table.evaluate(el => getComputedStyle(el).direction), 'rtl');
@@ -112,12 +123,15 @@ test('visual and economic results preserve filter state and stay usable by keybo
   });
 
   const beforeImages = images.length;
-  await page.getByRole('textbox', { name: 'חיפוש' }).fill('Atlas');
-  await page.getByRole('status').getByText('1 עסקים נמצאו').waitFor();
+  assert.ok(images.every(url => !url.endsWith('/storefronts/education.svg')));
+  await keyword.fill('קפה');
+  await table.getByText(freshResult.name, { exact: true }).waitFor();
   assert.equal(await calls.count(), 1);
-  assert.deepEqual(Object.fromEntries(searches.at(-1)), { city: 'bnei-brak', category: 'food', q: 'Atlas', openNow: 'true' });
+  assert.equal(searches.length, beforeToggle + 1);
+  assert.deepEqual(Object.fromEntries(searches.at(-1)), { city: 'bnei-brak', category: 'food', q: 'קפה', openNow: 'true' });
   assert.equal(await page.locator('main img').count(), 0);
   assert.equal(images.length, beforeImages);
+  assert.equal(await page.getByRole('status').textContent(), 'נמצא עסק אחד');
   assert.deepEqual(
     { compactHero: heroHeights.map(height => height < 320), categoryHeaderLines },
     { compactHero: [true, true, true], categoryHeaderLines: 1 },
