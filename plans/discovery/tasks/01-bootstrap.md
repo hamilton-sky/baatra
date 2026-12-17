@@ -1,7 +1,7 @@
 # Bootstrap the local runtime and public contract
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: —
 Test first: no
 Level: 3
@@ -37,3 +37,20 @@ prints Verified project smoke
 - **For later tickets**: The server entry is `server/dist/server/src/main.js`; `PORT=0 npm start` announces its loopback URL as a standalone line. The server and browser test patterns are `server/test/**/*.test.ts` and `web/test/**/*.test.mjs`. The locked Hebcal API accepts `new GeoLocation(name, latitude, longitude, 0, 'Asia/Jerusalem')` and `new Zmanim(location, date).sunset()`. With June 12, 2026 at noon UTC and the Bnei Brak coordinates, this returned `2026-06-12T16:47:20.000Z`.
 
 Handoff: The locked runtime and bootstrap tests are ready. Both lanes can add tests under their respective test paths and share the public types in `shared/discovery.ts`.
+
+## Review findings (round 1, single review)
+
+SPEC
+- `node plans/discovery/verify.mjs smoke`: MET - exited 0, passed both built-app bootstrap tests, and printed `Verified project smoke`.
+- scope: OK
+- test first: n/a
+
+QUALITY
+1. major package.json: `test` and `test:server` discover compiled tests in `server/dist`, which `tsc` leaves in place after source deletion. To reproduce in a writable checkout, run the lane with two server tests, delete or rename one source test, and rerun. The obsolete compiled test still runs as long as one source test remains. If all sources are removed, `test:server` falls back to bootstrap while `test` still runs the obsolete tests. Clean the server output before compilation or select compiled tests from the current source test list. (no rule)
+
+Boundary probes covered `PORT=0`, HTTP methods and paths, query input at `/api/search`, missing assets, and the server data path. The listener bound loopback, GET and HEAD `/` served HTML, and the other probes returned JSON 404s. The locked `@hebcal/core` ESM exports produced a sunset timestamp. The shared contract has no runtime parser in this ticket.
+
+ENGINEERING: {"action":"inform","summary":"The current bootstrap checks pass, but server test discovery can run obsolete compiled tests.","reason":"The build retains old test outputs and the project runner globs the output directory."}
+STATUS: fail
+EVIDENCE: `node plans/discovery/verify.mjs smoke` exited 0. Script inspection found that both server test runners glob retained build output. The conductor’s city-selection failure exercises later story behavior.
+REVIEW: FAIL
