@@ -63,6 +63,7 @@ test('production search intersects city, category and normalized keyword', async
     'city=bnei-brak&q=Atlas&q=Atlas', 'city=bnei-brak&openNow=true&openNow=false', 'city=bnei-brak&extra=x',
     'city=bnei-brak&q=%', 'city=bnei-brak&q=%E0%A4', 'city=bnei-brak&%FF=x', 'city=bnei-brak&q=+',
     'city=bnei-brak&q=%0AAtlas', 'city=bnei-brak&q=Atlas%7F', 'city=bnei-brak&q=' + 'x'.repeat(101),
+    '%3Fcity=bnei-brak', '?city=bnei-brak',
     'city=bnei-brak&openNow=TRUE', 'city=bnei-brak&openNow=', 'city=bnei-brak&q', 'city=bnei-brak&',
   ]) {
     const response = await fetch(origin + '/api/search?' + query);
