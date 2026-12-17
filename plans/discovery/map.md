@@ -45,3 +45,5 @@ None.
 - 06 — Recorded the combined verification run and separate production Chromium interaction.
 
 - 07 — Documented and checked the Israel-local opening window before the production Chromium probe starts.
+
+- 08 — Restricted the production Chromium probe to Monday–Thursday, 08:00 inclusive to 22:00 exclusive in Asia/Jerusalem.

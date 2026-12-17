@@ -33,7 +33,7 @@ The independent command below launched the built production entry point with the
 - Clearing Open Now sent one query, `/api/search?city=bnei-brak&category=food&q=Atlas`. HTTP 200 again returned only `atlas-bakery`, and the table showed the same listing. The call link's exact `href` was `tel:+15550100101`. The probe only read the attribute.
 - All seven browser requests stayed on the same loopback origin. The page, JavaScript, stylesheet, cities API, filtered search, storefront illustration and search after clearing Open Now each returned HTTP 200. Chromium reported zero failed requests and no HTTP 400 or higher responses.
 
-Run this probe Sunday through Thursday from 08:00 inclusive to 22:00 exclusive in `Asia/Jerusalem`, when the checked-in Atlas Bakery is scheduled to be open. The command checks that window before starting the server and reports the current Israel-local time if the window is closed.
+Run this probe Monday through Thursday from 08:00 inclusive to 22:00 exclusive in `Asia/Jerusalem`, when the checked-in Atlas Bakery is scheduled to be open. The command checks that window before starting the server and reports the current Israel-local time if the window is closed.
 
 <details>
 <summary>Production Chromium verification command</summary>
@@ -53,8 +53,8 @@ const now = new Date();
 const parts = localTime.formatToParts(now);
 const weekday = parts.find(part => part.type === 'weekday').value;
 const hour = Number(parts.find(part => part.type === 'hour').value);
-if (weekday === 'Fri' || weekday === 'Sat' || hour < 8 || hour >= 22) {
-  console.error('Run Sunday–Thursday, 08:00–22:00 Asia/Jerusalem (closing time excluded). ' +
+if (!['Mon', 'Tue', 'Wed', 'Thu'].includes(weekday) || hour < 8 || hour >= 22) {
+  console.error('Run Monday–Thursday, 08:00–22:00 Asia/Jerusalem (closing time excluded). ' +
     'Current Israel-local time: ' + localTime.format(now));
   process.exit(1);
 }

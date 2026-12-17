@@ -1,7 +1,7 @@
 # Fix the findings of the feature review, round 2
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: no
 Level: 2
@@ -30,3 +30,19 @@ The review of the whole feature (from commit 373eaafae6b4b905f3a9eb7c759893c91b2
 > REVIEW: FAIL
 
 ## Answer
+
+**Built** — Updated the run window, weekday guard, and out-of-window message in `Docs/discovery-verification.md`.
+
+**Proof**
+
+- Ran the adjustment's actual preflight code under Node with fixed Israel-local dates. It rejected Sunday, Friday, Saturday, Monday 07:59, and Thursday 22:00. It allowed Monday 08:00 and Thursday 21:59. Each rejection reported the Monday–Thursday window and local time.
+- Ran the documented production Chromium command on Thursday. It exited 0 with seven HTTP 200 responses on the same origin, zero failed requests, 3.417 ms API latency, and 22.401 ms to the visible card.
+- `node plans/discovery/verify.mjs test` — left to the conductor's gate.
+
+**Decisions** — Explicitly allow Monday through Thursday and retain the inclusive opening and exclusive closing boundaries.
+
+**Shortcuts taken** — None.
+
+**For later tickets** — The documented production probe must run in the Israel-local window.
+
+Handoff: The round-two finding is fixed. The full test command is left to the conductor's gate.
