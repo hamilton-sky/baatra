@@ -130,3 +130,24 @@ test('only the latest search renders and failures can retry with the same query'
     release();
   }
 });
+
+for (const [description, input, expected] of [
+  ['supplementary characters within the limit', '𐐀'.repeat(55), '𐐀'.repeat(55)],
+  ['the trimmed 100-code-point limit', '  ' + '𐐀'.repeat(100) + 'x', '𐐀'.repeat(100)],
+  ['embedded pasted controls', 'At\u0080las', 'Atlas'],
+]) {
+  test('keyword requests handle ' + description, async (t) => {
+    const { origin, page } = await openBrowser(t);
+    await page.route('**/api/cities', route => route.fulfill({ json: { cities } }));
+    await page.route('**/api/search?*', route => route.fulfill({ json: { results: [] } }));
+    await page.goto(origin);
+    await page.getByRole('combobox').selectOption('bnei-brak');
+    await visible(page.getByText('לא נמצאו עסקים מתאימים'));
+    const keyword = page.getByRole('textbox', { name: 'חיפוש' });
+    await keyword.focus();
+    const request = page.waitForRequest(req => new URL(req.url()).searchParams.has('q'), { timeout: 5000 });
+    await page.keyboard.insertText(input);
+    assert.equal(new URL((await request).url()).searchParams.get('q'), expected);
+    assert.equal((await keyword.inputValue()).trim(), expected);
+  });
+}
