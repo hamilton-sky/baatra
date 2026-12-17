@@ -1,7 +1,7 @@
 # Load validated synthetic snapshots and list cities
 
 Type: task
-Status: claimed
+Status: submitted
 Blocked by: 01
 Test first: yes
 Level: 3
@@ -37,7 +37,11 @@ prints Verified project test:server
 - **Shortcuts taken** — none.
 - **For later tickets** — Reuse `loadDirectory(path)` and `DirectoryDataError` from `directory.data.ts`. Optional Friday offsets are preserved in the loaded data. The hours computation applies the default of 60.
 
-Handoff: The production city endpoint and server-only fixture are ready. Ticket 03 can reuse the loader and pass the explicit fixture path from the directory app seam.
+- **Review fixes** — Decode snapshot bytes as strict UTF-8 before parsing JSON. Decode failures take the same DirectoryDataError path as read and parse failures. Each endpoint returned HTTP 200 for malformed bytes at test-only commit `397b756`, with 5 passes and 2 failures. After the fix, `node plans/discovery/verify.mjs test:server` exited 0 with 7 passes, zero skips and `Verified project test:server`. Both endpoints returned the generic 503 body with `Cache-Control: no-store`. Lint passed. The full green Test command is left to the conductor's gate.
+- **Retry decision** — Keep the UTF-8 BOM visible to JSON.parse so snapshots with a BOM retain their previous rejection behavior.
+- **For ticket 03** — The checkpoint's Unicode search finding belongs to ticket 03. Contextual lowercasing omits an approved listing named `ΟΣ` for the query `Σ` or `οσ`. Add a search regression and match normalized queries and searchable fields with Unicode case folding or equivalent matching.
+
+Handoff: The shared loader now rejects malformed UTF-8 for cities and search. Ticket 03 still needs the independent Unicode substring fix.
 
 ## Review findings (round 2, checkpoint, story review of server)
 
