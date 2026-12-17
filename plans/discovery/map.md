@@ -18,6 +18,9 @@ A Hebrew RTL directory served locally on one origin. Residents pick a city, comb
 - Research for the new dependency integration: Zmanim documents `GeoLocation`, a civil date and `sunset()`. Verify the export and signature against the exact locked package during bootstrap. docs: https://hebcal.github.io/api/core/classes/Zmanim.html
 - Playwright supports a managed local web server and disabling reuse of an existing listener. The acceptance runner may instead launch its own isolated instance and verify readiness before assertions. docs: https://playwright.dev/docs/test-webserver
 
+- 01 — Locked the ESM runtime, shared API types and same-origin loopback bootstrap with HTTP and Chromium smoke coverage.
+
+
 ## Open questions
 
 None.
