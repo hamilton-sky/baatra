@@ -1,7 +1,7 @@
 # Serve approved search projections with Israel opening hours
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 02
 Test first: yes
 Level: 3
@@ -38,3 +38,53 @@ prints Verified project test:server
 - **For later tickets** — The API reads fresh snapshots, projects approved records in fixture order, and accepts the contracted filters. Acceptance can import `createDirectoryApp` to supply an explicit data file and injected test clock or sunset.
 
 Handoff: The production search API and test seam are ready for verification. Friday tests can import the compiled directory app factory and then bind loopback port 0.
+
+## Review findings (round 1, checkpoint, gate (full))
+
+the full gate failed at the checkpoint, and the conductor could not pin the failure below on one ticket (it changed between tickets, or appears only at HEAD). this ticket is the best guess: check first whether the failure comes from this ticket's change at all, and say so in your Answer if it does not. fix it on top of the code as it is now.
+
+gate: output in [home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/.feature-flow/state/gate-discovery.log
+gate: attempt output in [home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/.feature-flow/state/gate-attempts/gate-discovery.log.d/tmp7osv0acs.log
+gate: Build: node plans/discovery/verify.mjs build
+gate: Test: node plans/discovery/verify.mjs test
+gate: Test failed after 33s. the last lines of its output:
+[Nest] 32920  - 12/17/2026, 3:20:26 PM     LOG [RouterExplorer] Mapped {/api/cities, GET} route +0ms
+[Nest] 32920  - 12/17/2026, 3:20:26 PM     LOG [RouterExplorer] Mapped {/api/search, GET} route +0ms
+[Nest] 32920  - 12/17/2026, 3:20:26 PM     LOG [NestApplication] Nest application successfully started +1ms
+✔ search reads the current snapshot and reports controlled failures (22.848417ms)
+✔ server bootstrap serves the built HTML and asset and preserves API 404s (709.297458ms)
+✔ web bootstrap renders the RTL page in Chromium on the server origin (603.520833ms)
+✔ the rendered Hebrew directory has a city selector (813.0045ms)
+✔ city gates search, restores a valid session choice and clears a stale one (644.182333ms)
+✔ only the latest search renders and failures can retry with the same query (1004.984875ms)
+3:20:26 PM [vite] (client) error while updating dependencies:
+Error: ENOTEMPTY: directory not empty, rename '[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/.vite/deps_temp_d438da84' -> '[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/.vite/deps'
+    at Object.renameSync (node:fs:1077:11)
+    at Object.commit (file://[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/vite/dist/node/chunks/node.js:30172:10)
+    at commitProcessing (file://[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/vite/dist/node/chunks/node.js:36826:28)
+    at runOptimizer (file://[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/vite/dist/node/chunks/node.js:36848:11)
+    at onCrawlEnd (file://[home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/node_modules/vite/dist/node/chunks/node.js:36966:5)
+3:20:27 PM [vite] (client) dependencies optimized: react-dom/client, react, react/jsx-dev-runtime
+✖ visual and economic results preserve filter state and stay usable by keyboard at phone width (30694.505375ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31711.511208
+
+✖ failing tests:
+
+test at web/test/results.test.mjs:30:1
+✖ visual and economic results preserve filter state and stay usable by keyboard at phone width (30694.505375ms)
+  locator.selectOption: Timeout 30000ms exceeded.
+  Call log:
+    - waiting for getByRole('combobox', { name: 'העיר שלי' })
+
+      at TestContext.<anonymous> ([home]/.codex/visualizations/2026/12/17/01a283c2-69e6-78d1-a1f7-14a691f31a16/baatra-071/baatra/web/test/results.test.mjs:48:14) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('combobox', { name: 'העיר שלי' })" ]
+  }
+npm failed: 1
