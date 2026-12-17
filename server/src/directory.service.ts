@@ -19,7 +19,9 @@ function normalize(text: string) {
 }
 
 function parseSearch(url: string) {
-  const raw = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+  const queryStart = url.indexOf('?');
+  if (queryStart === -1) invalidSearch();
+  const raw = url.slice(queryStart + 1);
   for (const pair of raw.split('&')) {
     if (!pair.includes('=')) invalidSearch();
     try {
@@ -30,7 +32,8 @@ function parseSearch(url: string) {
     }
   }
 
-  const query = new URLSearchParams(raw);
+  // Include the delimiter so URLSearchParams preserves any leading question mark in a key.
+  const query = new URLSearchParams(url.slice(queryStart));
   const seen = new Set<string>();
   for (const [key, value] of query) {
     if (!['city', 'category', 'q', 'openNow'].includes(key) || seen.has(key) || !value) invalidSearch();
