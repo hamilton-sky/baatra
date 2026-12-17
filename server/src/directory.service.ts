@@ -14,8 +14,9 @@ function invalidSearch(): never {
   throw new HttpException(body, HttpStatus.BAD_REQUEST);
 }
 
-function normalize(text: string) {
-  return text.normalize('NFKC').toLowerCase();
+function keywordPattern(keyword: string): RegExp {
+  const literal = keyword.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(literal, 'iu');
 }
 
 function parseSearch(url: string) {
@@ -50,7 +51,7 @@ function parseSearch(url: string) {
       (q !== null && (!keyword || [...keyword].length > 100 || /\p{Cc}/u.test(q)))) {
     invalidSearch();
   }
-  return { city, category, keyword: keyword && normalize(keyword), openNow: openNow === 'true' };
+  return { city, category, keyword, openNow: openNow === 'true' };
 }
 
 export class DirectoryService {
@@ -78,12 +79,14 @@ export class DirectoryService {
     const location = snapshot.cities.find(({ id }) => id === city);
     if (!location) invalidSearch();
 
+    const matchKeyword = keyword && keywordPattern(keyword);
     const getHours = hoursForSearch(now, location, this.options.sunset ?? israelSunset);
     const results: SearchResponse['results'] = [];
     for (const listing of snapshot.listings) {
       if (listing.approval !== 'approved' || listing.city !== city ||
           (filterCategory !== null && listing.category !== filterCategory) ||
-          (keyword && !normalize(listing.name).includes(keyword) && !normalize(listing.neighborhood).includes(keyword))) {
+          (matchKeyword && !matchKeyword.test(listing.name.normalize('NFKC')) &&
+            !matchKeyword.test(listing.neighborhood.normalize('NFKC')))) {
         continue;
       }
 

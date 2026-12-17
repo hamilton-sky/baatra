@@ -35,3 +35,5 @@ None.
 - 05 — Rendered local storefront cards in source-ordered masonry and a compact Hebrew table with a view toggle independent of filtering.
 
 - 05 — Isolated the results browser test cache, removed excess selected-city hero height and kept the category heading intact at 320px.
+
+- 03 — Match normalized names and neighborhoods with Unicode caseless search and literal punctuation.
