@@ -1,7 +1,7 @@
 # Render visual and economic results
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 04
 Test first: yes
 Level: 2
@@ -44,3 +44,18 @@ Handoff: The web story now renders the shared result payload as either a source-
 ## Review findings (round 1, test first)
 
 inconclusive test-first proof at 52c5a2a961 (exit 1). Check the Test command, discovery and isolated dependencies. A missing runner or setup failure cannot prove a failing test.
+
+## Review findings (round 3, checkpoint, story review of web)
+
+FEATURE
+- tickets met: 04 | NOT MET: 05: `test:web` must exit 0 and print `Verified project test:web` on a clean run.
+
+1. blocker web/test/results.test.mjs:8 (ticket 05): Adding the results suite lets two parallel Vite processes publish into the same dependency cache. QA observed `ENOTEMPTY` on both cold full runs. Give each test server an isolated cache directory and verify the cold gate (no rule).
+2. minor web/src/styles.css:207 (ticket 05): The selected hero remains 320px tall at tested widths from 320px through 800px. At phone widths the artwork disappears but the inherited minimum height leaves empty space above the filters. Override the minimum height in the selected layout (no rule).
+3. minor web/src/styles.css:186 (ticket 05): At 320px the category header strands its final ה on a second line. Adjust column sizing or header padding so the label stays intact while preserving the gutters and call target (no rule).
+
+ENGINEERING: {"action":"inform","summary":"Cold-cache race belongs to ticket 05","reason":"The second Vite browser suite introduced concurrent writes to the shared optimizer cache."}
+ENGINEERING: {"action":"inform","summary":"Chromium confirmed both 320px layout issues","reason":"The selected hero measured 320px and the category header split its final glyph onto a new line."}
+STATUS: fail
+EVIDENCE: `node plans/discovery/verify.mjs test:web` passed 4/4 with the existing cache and left ignored build outputs. Static inspection confirmed the shared cache path. The cold-cache failure is from QA evidence and was not rerun. Chromium independently reproduced both layout issues against the built assets.
+REVIEW: FAIL
