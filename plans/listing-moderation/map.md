@@ -95,3 +95,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 04 — POST /api/listings in RegistrationController: multer limits via controller-scoped filter, req.is multipart check, city read from the live snapshot, image sanitized before Registry.create.
 05 — NotificationDispatcher (timer, hasUndelivered before the clock, backoff 30 s doubling to 15 min, fail at 10) delivers through LocalCaptureChannel; a UNIQUE capture is treated as already captured.
 06 — Approved registry rows are appended after fixture rows in DirectoryService.search; detail/image share one approved() lookup giving an identical 404 for every non-public id; image served as StreamableFile with nosniff and no-store.
+07 — AdminGuard (bearer, sha256 digest, timingSafeEqual over all) sets no-store itself and attaches request.adminId; parseAdmins throws in a provider factory so a bad BAATRA_ADMINS exits 1.

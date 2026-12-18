@@ -1,7 +1,7 @@
 # Gate the admin routes and serve the review queue
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 01, 12
 Test first: yes
 Level: 3
@@ -51,3 +51,14 @@ prints dispatcher timer off in tests
 
 ## Answer
 
+**Built**: `server/src/moderation/admin.config.ts` (`parseAdmins`, `ADMINS` token), `admin.guard.ts`, `admin.controller.ts`, `admin.module.ts` (factory provider on `'DIRECTORY_OPTIONS'`, guard, controller), `server/test/admin-access.test.ts` (committed first, alone).
+
+**Proof**: `npm run build` clean; `npx eslint shared server web tests` clean; `node --test server/dist/server/test/admin-access.test.js` printed `# pass 9`, `# fail 0` (all eight named tests plus the token-leak test); the dispatcher check printed `dispatcher timer off in tests`; `node plans/discovery/verify.mjs test` printed `Verified project test` (66 pass, 0 fail). The test-only commit failed all 9 tests by the `module exists` assertion. The 200-listing queue answered in about 70 ms.
+
+**Decisions**: `AdminGuard` sets `Cache-Control: no-store` itself (and `WWW-Authenticate: Bearer` on 401), so every admin answer, including 403 and 404, is uncached without per-route headers. `Authorization` must be `Bearer <token>` with a non-empty token, else 401. Duplicate ids and duplicate digests are both "duplicate" errors naming the 1-based entry position. `cityName` comes from one `loadDirectory` call per request and falls back to the city id; a directory read failure answers 503 `directory_unavailable`.
+
+**Shortcuts taken**: none.
+
+**For later tickets**: ticket 08 adds approve and reject to `AdminController`; `request.adminId` holds the admin id after the guard, read it with `@Req()`. The guard already sets no-store for all admin routes.
+
+Handoff: Admin gate, queue, detail and image routes are done and tested; ticket 08 extends admin.controller.ts using `request.adminId` set by AdminGuard.
