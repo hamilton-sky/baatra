@@ -52,3 +52,18 @@ What the run left for later: minor findings of passing reviews, the findings a l
 - 3. minor server/src/directory.service.ts: `search` calls `registry.approved()` on every request, an unindexed full read, before the keyword and category filters. This is fine at the current scale. Note it for later. (no rule) (pair review reviewer 1)
 - 4. minor server/test/listings.test.ts: the 503 `directory_unavailable` path is not tested for detail or image, though the ticket states it. Add one test with a missing `directoryFile`. (no rule) (pair review reviewer 1)
 - 503 directory_unavailable on detail and image is untested; default Friday offset 60 is duplicated - Neither blocks the ticket; both are listed as minor findings
+
+## 07-admin-access-queue (left for later)
+
+- 1. minor `server/src/moderation/admin.controller.ts`: `image` and `detail` do no id-shape validation. This is harmless, because the lookups are parameterised and unknown ids give 404. Optional only. (no rule) (single review)
+- 2. minor `server/src/moderation/admin.config.ts`: entries with spaces after commas (`a:..., b:...`) are rejected as malformed. This is strict, but it fails closed and it is consistent with the ticket's format. Documenting it would help; no change is needed. (no rule) (single review)
+
+## 07-admin-access-queue (left for later)
+
+- 1. minor server/src/moderation/admin.controller.ts: `queue()` and `detail()` both call `cityNames()`, which reloads the directory file on every request. If that file is unreadable, the queue and detail routes return 503 `directory_unavailable`, even though only the city display name needs it. Suggest falling back to `row.city` when the directory is unavailable, and caching the names if `loadDirectory` is not already cached. (no rule) (quality review)
+- 2. minor server/src/moderation/admin.guard.ts: the 401 and 403 paths are covered, but `Cache-Control: no-store` is not set on `/api/admin/*` paths that match no route, because the guard never runs for them. The ticket says only that "every admin response" gets the header, and unknown routes carry no data. Optional. (no rule) (quality review)
+
+## 07-admin-access-queue (left for later)
+
+- 1. minor server/src/moderation/admin.controller.ts: `queue()` and `detail()` both call `cityNames()`, which runs `loadDirectory(this.options.directoryFile)` on every request. If the directory file is unreadable, the whole admin queue and detail return 503, even though the city name already falls back to the id. I did not measure the cost of reloading the file. The 200-listing test took 91 ms, so the 3-second limit is met. Optionally fall back to `row.city` when the directory fails to load, or cache the city names. This does not block. (no rule) (quality review)
+- 2. minor server/src/moderation/admin.guard.ts: `Cache-Control: no-store` and the 401/403 checks apply only to the three declared routes, because the guard is attached to the controller. An unmatched path such as `/api/admin/nope` gets Nest's default 404 with no `no-store` header. That response carries no data, so this is not exploitable. Optionally note the limit in the ticket or the code. (no rule) (quality review)
