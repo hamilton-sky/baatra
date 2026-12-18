@@ -2,7 +2,7 @@
 
 Type: task
 Status: open
-Blocked by: 08, 09
+Blocked by: 08
 Test first: yes
 Level: 3
 Builder: frontend
