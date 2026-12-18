@@ -1,7 +1,7 @@
 # Write the local registration and moderation runbook
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 11
 Test first: no
 Level: 1
@@ -50,3 +50,15 @@ prints 1
 - the notification, detail page and admin page tickets this one is blocked by, for the final names
 
 ## Answer
+
+**Built**: `README.md` gains the section "Local registration and moderation"; `Pending launch work` is kept and reworded (local SQLite migrations exist; Supabase migrations and live channels remain). `Local directory data` is unchanged.
+
+**Proof**: the six check greps each printed 1 (Node 24.24.0). The digest command printed the SHA-256 of `abc` (`ba7816bf...15ad`) and the capture-read command printed the rows of a scratch SQLite file (removed). Only `README.md` and this ticket changed (`git status --short`).
+
+**Decisions**: no code was changed. Settings and behaviour were taken from `main.ts`, `admin.config.ts`, `core.module.ts` and `migrations.ts`.
+
+**Shortcuts taken**: none.
+
+**For later tickets**: none.
+
+Handoff: README runbook is done. Nothing further is needed from this ticket.

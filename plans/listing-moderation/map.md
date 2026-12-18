@@ -102,3 +102,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 16 — outbox ids are `out-` + fixed-width hex ms + counter (sort = creation order); directory-app disables Nest's body parser and re-adds it after an `/api/admin` auth middleware (GET/HEAD skip it to keep the unknown-path 404).
 08 — Admin approve and reject are POST routes on AdminController (200, 400 reason_required, 404, 409); registry transaction queues the intent, controller never calls a channel.
 11 — admin page: token only in sessionStorage and a bearer header from web/src/admin/admin-api.ts, Israel HH:mm via Intl, 409 reloads the queue
+14 — README section "Local registration and moderation" (settings, pages, local-capture reading, limits); Pending launch work reworded.
