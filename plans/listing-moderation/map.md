@@ -100,3 +100,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 07 — AdminGuard (bearer, sha256 digest, timingSafeEqual over all) sets no-store itself and attaches request.adminId; parseAdmins throws in a provider factory so a bad BAATRA_ADMINS exits 1.
 13 — raw GET routes /register, /admin{/*splat}, /listing/:id send web/dist/index.html from createDirectoryApp, after useStaticAssets.
 16 — outbox ids are `out-` + fixed-width hex ms + counter (sort = creation order); directory-app disables Nest's body parser and re-adds it after an `/api/admin` auth middleware (GET/HEAD skip it to keep the unknown-path 404).
+08 — Admin approve and reject are POST routes on AdminController (200, 400 reason_required, 404, 409); registry transaction queues the intent, controller never calls a channel.

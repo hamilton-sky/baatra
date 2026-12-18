@@ -1,7 +1,7 @@
 # Add admin approve and reject with a required reason
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: yes
 Level: 3
@@ -50,3 +50,14 @@ prints "failed":[]
 
 ## Answer
 
+**Built**: `server/src/moderation/admin.controller.ts` gains `POST listings/:id/approve` and `POST listings/:id/reject` (200 via `@HttpCode`, since Nest defaults POST to 201). `server/test/admin-decisions.test.ts` (new, six named tests, every app with `dispatchIntervalMs: 0`).
+
+**Proof**: `node plans/discovery/verify.mjs test` exit 0, "Verified project test"; `node --test server/dist/server/test/**/*.test.js` `# pass 70 # fail 0`; admin-decisions plus admin-auth-order `pass 9 fail 0`, including "reject without a reason or with whitespace answers 400 and leaves the listing pending"; the dispatchIntervalMs check printed "dispatcher timer off in tests"; `plans/discovery/acceptance/run.mjs` printed `"failed":[]` (9 passed); lint and typecheck verified. Test-only commit failed 6 of 6 by assertion before the controller change.
+
+**Decisions**: the reason is validated before the registry call, after the guard and pre-parse middleware, so auth and malformed JSON are answered first. A missing or non-object body counts as no reason. A missing `adminId` (guard bypassed) answers 403 rather than writing an empty `reviewed_by`.
+
+**Shortcuts taken**: none.
+
+**For later tickets**: ticket 11 can call both routes as specified; responses are `{id, status}`, errors `reason_required` (400), `not_found` (404), `not_pending` (409). I did not wait for `plans/listing-moderation/acceptance/run.mjs` (later tickets still open).
+
+Handoff: Admin approve and reject are done and tested server-side; the web console (ticket 11) only needs to call them with the bearer token.

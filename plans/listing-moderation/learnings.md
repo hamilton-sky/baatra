@@ -8,3 +8,4 @@ ticket number. Never edit or delete another line. Keep it short; a human prunes 
 (09) Vite web tests: use a distinct `node_modules/.vite-<name>-` cacheDir prefix per test file; `node --test --test-reporter=tap` prints the `# pass` counts that `verify.mjs test` hides.
 (10) Public detail acceptance filters `bdi[dir="ltr"]` by the hours text, so never repeat that markup in the schedule table (strict locator).
 (16) Nest registers its default body parser before module middleware, so pre-parse auth needs `bodyParser: false` and `app.useBodyParser(...)` after `app.use(...)` in createDirectoryApp.
+(08) Nest POST handlers answer 201 by default: add `@HttpCode(HttpStatus.OK)` for 200. A default parameter value also swallows an explicit `undefined`, so pass `null` for "no token" in test helpers.
