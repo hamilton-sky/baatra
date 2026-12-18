@@ -1,7 +1,7 @@
 # Wire the registry and options into the Nest app
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 03
 Test first: yes
 Level: 3
@@ -54,6 +54,8 @@ Proof: `node --test server/dist/server/test/core-wiring.test.js` pass 3, fail 0.
 Decisions: `CoreModule.forRoot(options)` because the options are only known in `configure`; the registry is closed by `CoreModule.onModuleDestroy` since `registry.ts` is not editable here.
 
 Shortcuts taken: none.
+
+Retry fix: removed two stray tracked files whose names contained a space (`server/src/listings/listings.module.ts PublicListingsModule`, `server/src/notifications/notifications.module.ts NotificationsModule`); the real module files are unchanged. Re-proved: core-wiring test pass 3 fail 0, verify test printed `Verified project test`, acceptance `"failed":[]`.
 
 For later tickets: inject `'DIRECTORY_OPTIONS'`, `Registry` and `DirectoryService` anywhere without importing `CoreModule`. The DirectoryService registry field is `private readonly registry`; ticket 06 starts using it.
 
