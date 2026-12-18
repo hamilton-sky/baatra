@@ -52,3 +52,8 @@ What the run left for later: minor findings of passing reviews, the findings a l
 - 3. minor server/src/directory.service.ts: `search` calls `registry.approved()` on every request, an unindexed full read, before the keyword and category filters. This is fine at the current scale. Note it for later. (no rule) (pair review reviewer 1)
 - 4. minor server/test/listings.test.ts: the 503 `directory_unavailable` path is not tested for detail or image, though the ticket states it. Add one test with a missing `directoryFile`. (no rule) (pair review reviewer 1)
 - 503 directory_unavailable on detail and image is untested; default Friday offset 60 is duplicated - Neither blocks the ticket; both are listed as minor findings
+
+## 07-admin-access-queue (left for later)
+
+- 1. minor `server/src/moderation/admin.controller.ts`: `image` and `detail` do no id-shape validation. This is harmless, because the lookups are parameterised and unknown ids give 404. Optional only. (no rule) (single review)
+- 2. minor `server/src/moderation/admin.config.ts`: entries with spaces after commas (`a:..., b:...`) are rejected as malformed. This is strict, but it fails closed and it is consistent with the ticket's format. Documenting it would help; no change is needed. (no rule) (single review)

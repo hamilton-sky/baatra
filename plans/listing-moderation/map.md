@@ -96,3 +96,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 05 — NotificationDispatcher (timer, hasUndelivered before the clock, backoff 30 s doubling to 15 min, fail at 10) delivers through LocalCaptureChannel; a UNIQUE capture is treated as already captured.
 06 — Approved registry rows are appended after fixture rows in DirectoryService.search; detail/image share one approved() lookup giving an identical 404 for every non-public id; image served as StreamableFile with nosniff and no-store.
 09 — `/register` page and `routes.ts` + lazy `import.meta.glob` routing in main.tsx; page files default-export a component taking `{ id? }`.
+07 — AdminGuard (bearer, sha256 digest, timingSafeEqual over all) sets no-store itself and attaches request.adminId; parseAdmins throws in a provider factory so a bad BAATRA_ADMINS exits 1.
