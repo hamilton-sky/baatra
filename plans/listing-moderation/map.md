@@ -103,3 +103,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 08 — Admin approve and reject are POST routes on AdminController (200, 400 reason_required, 404, 409); registry transaction queues the intent, controller never calls a channel.
 11 — admin page: token only in sessionStorage and a bearer header from web/src/admin/admin-api.ts, Israel HH:mm via Intl, 409 reloads the queue
 14 — README section "Local registration and moderation" (settings, pages, local-capture reading, limits); Pending launch work reworded.
+15 — acceptance run on Node 24: discovery acceptance, test (99 pass), lint, typecheck and smoke all exit 0.

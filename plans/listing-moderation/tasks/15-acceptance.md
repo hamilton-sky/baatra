@@ -1,7 +1,7 @@
 # Run the bar and leave the handoff notes
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 14
 Test first: no
 Level: 1
@@ -42,3 +42,20 @@ prints Verified project smoke
 - `plans/discovery/commands.md`
 
 ## Answer
+
+**Built**: no file changed (acceptance ticket).
+
+**Proof** (Node v24, from the repo top, each run fresh):
+- `node plans/discovery/acceptance/run.mjs`: exit 0, output contains `"failed":[]`.
+- `node plans/discovery/verify.mjs test`: exit 0, `# tests 99 / pass 99 / fail 0`, prints `Verified project test`.
+- `node plans/discovery/verify.mjs lint`: exit 0, prints `Verified project lint`.
+- `node plans/discovery/verify.mjs typecheck`: exit 0, prints `Verified project typecheck`.
+- `node plans/discovery/verify.mjs smoke`: exit 0, `tests 2 / pass 2 / fail 0`, prints `Verified project smoke`.
+
+**Decisions**: none. The plan's own acceptance command was not run (the conductor runs it).
+
+**Shortcuts taken**: none.
+
+**For later tickets**: nothing failed. Run these under Node 24 (`PATH=/opt/homebrew/opt/node@24/bin:$PATH`); the default Node 26 is rejected by the verify scripts.
+
+Handoff: all five existing checks pass on Node 24; no failures to send back.
