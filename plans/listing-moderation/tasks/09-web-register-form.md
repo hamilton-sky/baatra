@@ -1,7 +1,7 @@
 # Add the mobile Hebrew registration page and the page routing
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 01, 04
 Test first: yes
 Level: 2
@@ -45,3 +45,18 @@ prints "failed":[]
 
 ## Answer
 
+**Built**: `web/src/routes.ts` (pure pathname-to-route mapper), `web/src/main.tsx` (lazy `import.meta.glob('./pages/*.tsx')`, falls back to `App`), `web/src/pages/Register.tsx` (default export), `web/src/register/register-api.ts`, `web/src/moderation.css`, `web/test/register.test.mjs` (test-only commit 4668055).
+
+**Proof**:
+- `node --test --test-reporter=tap web/test/register.test.mjs`: `# pass 6`, `# fail 0` (it failed all 6 by the `module exists` assertion at the test-only commit).
+- `node plans/discovery/verify.mjs test`: exit 0, printed `Verified project test`.
+- `node plans/discovery/acceptance/run.mjs`: `"failed":[]`, nine of nine passed.
+- `npm run typecheck` and `npm run lint`: no output, exit 0.
+
+**Decisions**: pages are default exports so `lazy()` takes the glob module directly. Cities reuse `getCities` from `discovery-api.ts`. The raw form values are validated with `validateRegistration` and the raw `FormData` is posted (server normalizes and stays the authority). An empty file input is dropped from the body. The status region always exists so screen readers announce the success. Focus moves to the first invalid control on a failed submit. Time inputs are `type="time"`; phones are `dir="ltr"` with `text-align: end`.
+
+**Shortcuts taken**: none. The test does not `import()` the module (it is a browser page, not a Node module); it asserts the page file exists and runs it in Vite.
+
+**For later tickets**: pages `Listing.tsx` and `Admin.tsx` are picked up by the glob with no edit to `main.tsx`; each must `export default` a component taking `{ id?: string }` and may import `../moderation.css`. The `lm-` rules there may only use logical properties.
+
+Handoff: Ticket 09 is done: `/register` renders the form and posts multipart to `/api/listings`; routing for `Listing` and `Admin` is ready for new files in `web/src/pages/`.
