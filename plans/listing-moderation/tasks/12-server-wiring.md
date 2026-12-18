@@ -1,7 +1,7 @@
 # Wire the registry and options into the Nest app
 
 Type: task
-Status: resolved
+Status: open
 Blocked by: 03
 Test first: yes
 Level: 3
