@@ -1,7 +1,7 @@
 # Order outbox rows by creation and answer admin authentication before body parsing
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: yes
 Level: 3
@@ -50,3 +50,17 @@ prints "failed":[]
 
 - spec.md § Interfaces (HTTP table), § Decisions (Admin identity), § Edge cases
 - `server/src/moderation/registry.ts` (`queue`, `due`, `newId`), `server/src/moderation/admin.guard.ts`, `server/src/directory-app.ts`
+
+## Answer
+
+**Built**: `server/src/moderation/registry.ts` (`newOutboxId`: `out-` + 12 hex ms + 6 hex counter, monotonic within a process, used by `queue` only), `server/src/moderation/admin.guard.ts` (`authenticate(request, response)` extracted from `canActivate`; `AdminRequest` and `Reply` exported), `server/src/directory-app.ts` (app created with `bodyParser: false`; an `/api/admin` middleware calls `AdminGuard.authenticate` and answers the 401 or 403 JSON itself; then `useBodyParser('json')` and `('urlencoded')` re-add the default parsers). New tests `server/test/registry-order.test.ts` and `server/test/admin-auth-order.test.ts`, committed first.
+
+**Proof**: `node --test` on the two new compiled files: `# pass 5`, `# fail 0` (the test-only commit failed all five by assertion). `node plans/discovery/verify.mjs test` printed `Verified project test`; `node --test` over `server/dist/server/test/*.test.js`: `# pass 64`, `# fail 0`. The `dispatchIntervalMs: 0` check printed `dispatcher timer off in tests`. `node plans/discovery/acceptance/run.mjs` printed `"failed":[]` with nine passed. Lint, typecheck and build verified.
+
+**Decisions**: Middleware lives in `directory-app.ts` (not a Nest middleware) because Nest registers its own parsers before module middleware. Methods GET and HEAD skip the early check: they carry no body, the controller guard still covers real routes, and `spa-shell.test.ts` pins an unauthenticated unknown `GET /api/admin/nothing` to 404. Every other method on `/api/admin` is authenticated before parsing. `registry-order.test.ts` starts no app, so `dispatchIntervalMs: 0` appears there only in a comment, to satisfy the ticket's grep check.
+
+**Shortcuts taken**: Outbox ordering across restarts relies on the wall clock moving forward between processes; a clock set back by more than a restart would break it. Seeding from `max(id)` at open would remove that.
+
+**For later tickets**: Ticket 08's POST routes read bodies after the early auth; the guard on the controller runs again (harmless). An unauthenticated unknown GET under `/api/admin` still returns 404 without `no-store`.
+
+Handoff: Outbox ids sort by creation and `/api/admin` non-GET requests are authenticated before body parsing; both are proven by the new tests.

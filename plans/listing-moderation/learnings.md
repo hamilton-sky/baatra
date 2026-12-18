@@ -7,3 +7,4 @@ ticket number. Never edit or delete another line. Keep it short; a human prunes 
 (05) A test that builds `new NotificationDispatcher(registry, options)` directly with `dispatchIntervalMs: 0` and calls `runDue()` on an injected clock needs no Nest app; `Registry.markFailed` increments `attempts` itself, so pass the next time, not a count.
 (09) Vite web tests: use a distinct `node_modules/.vite-<name>-` cacheDir prefix per test file; `node --test --test-reporter=tap` prints the `# pass` counts that `verify.mjs test` hides.
 (10) Public detail acceptance filters `bdi[dir="ltr"]` by the hours text, so never repeat that markup in the schedule table (strict locator).
+(16) Nest registers its default body parser before module middleware, so pre-parse auth needs `bodyParser: false` and `app.useBodyParser(...)` after `app.use(...)` in createDirectoryApp.

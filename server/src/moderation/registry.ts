@@ -56,6 +56,18 @@ function newId(prefix: string): string {
   return `${prefix}-${randomBytes(8).toString('hex')}`;
 }
 
+let lastOutboxMs = 0;
+let lastOutboxSeq = 0;
+
+// Fixed-width hex of the wall clock plus a per-process counter, so the string order is the creation
+// order. The clock never steps back inside a process, and a restart begins at a later millisecond.
+function newOutboxId(): string {
+  const ms = Math.max(Date.now(), lastOutboxMs);
+  lastOutboxSeq = ms === lastOutboxMs ? lastOutboxSeq + 1 : 0;
+  lastOutboxMs = ms;
+  return `out-${ms.toString(16).padStart(12, '0')}${lastOutboxSeq.toString(16).padStart(6, '0')}`;
+}
+
 function toListing(row: Row): StoredListing {
   return {
     id: row.id as string,
@@ -220,7 +232,7 @@ export class Registry {
         `INSERT INTO notification_outbox (id, kind, listing_id, recipient, payload, status, attempts,
            next_attempt_at, created_at) VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?)`,
       )
-      .run(newId('out'), kind, listingId, recipient, JSON.stringify(payload), at, at);
+      .run(newOutboxId(), kind, listingId, recipient, JSON.stringify(payload), at, at);
   }
 
   private decide(

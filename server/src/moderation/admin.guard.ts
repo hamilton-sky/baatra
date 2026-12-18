@@ -4,12 +4,12 @@ import {
 } from '@nestjs/common';
 import { ADMINS, type AdminEntry } from './admin.config.js';
 
-interface AdminRequest {
+export interface AdminRequest {
   headers: { authorization?: string };
   adminId?: string;
 }
 
-interface Reply {
+export interface Reply {
   setHeader(name: string, value: string): unknown;
 }
 
@@ -19,8 +19,12 @@ export class AdminGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const http = context.switchToHttp();
-    const request = http.getRequest<AdminRequest>();
-    const response = http.getResponse<Reply>();
+    this.authenticate(http.getRequest<AdminRequest>(), http.getResponse<Reply>());
+    return true;
+  }
+
+  /** Throws a 401 or 403 HttpException unless the request carries a configured admin's token. */
+  authenticate(request: AdminRequest, response: Reply): void {
     // Set here so every admin answer, including the errors below and not found, is uncached.
     response.setHeader('Cache-Control', 'no-store');
 
@@ -39,6 +43,5 @@ export class AdminGuard implements CanActivate {
     }
     if (!match) throw new HttpException({ error: 'forbidden' }, HttpStatus.FORBIDDEN);
     request.adminId = match.id;
-    return true;
   }
 }
