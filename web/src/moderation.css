@@ -1,0 +1,13 @@
+.lm-page { box-sizing: border-box; max-inline-size: 36rem; margin-inline: auto; padding: 1rem; }
+.lm-title { margin-block: 0 1rem; font-size: 1.5rem; line-height: 1.25; }
+.lm-form { display: grid; gap: 1rem; }
+.lm-field { display: grid; gap: .25rem; min-inline-size: 0; }
+.lm-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1rem; }
+.lm-label { font-size: 1rem; font-weight: 700; }
+.lm-control, .lm-submit { box-sizing: border-box; inline-size: 100%; min-block-size: 44px; min-inline-size: 44px; padding-block: .5rem; padding-inline: .75rem; font-size: 1rem; border: 1px solid #5b6b63; border-radius: .5rem; background: #fffdfa; color: inherit; }
+.lm-control[aria-invalid="true"] { border-color: #a4001f; }
+.lm-ltr { direction: ltr; text-align: end; }
+.lm-error { margin: 0; color: #a4001f; font-size: .875rem; }
+.lm-submit { border-color: var(--teal); background: var(--teal); color: #fff; font-weight: 700; }
+.lm-submit:disabled { opacity: .7; cursor: default; }
+.lm-status { min-block-size: 1.5rem; margin-block-start: 1rem; color: #1d5a3f; font-weight: 700; }
