@@ -78,3 +78,10 @@ What the run left for later: minor findings of passing reviews, the findings a l
 
 - 1. minor server/src/moderation/admin.controller.ts: an authenticated admin who sends malformed JSON to `/reject` gets Nest/body-parser's default 400 body, not `{error:"reason_required"}`. I found this by reading directory-app.ts; I did not run it. The status is still 400 and nothing changes, but the ticket says "anything else ... is 400 reason_required" and no test covers it. Optionally add a malformed-body case to the 400 test, or map parser errors to `reason_required`. (no rule) (pair review reviewer 1)
 - 2. minor server/src/moderation/admin.controller.ts: the `adminOf` 403 branch is unreachable while the guard is applied. It is harmless fail-closed code, and the comment says why it exists. (no rule) (pair review reviewer 1)
+
+## 11-web-admin-console (left for later)
+
+- 1. minor web/src/pages/Admin.tsx: the image fetch in `Detail` ignores its result unless it is ok. If the token is revoked between the listing fetch and the image fetch (401 or 403), the page keeps the stale session and silently shows no image. Pass a 401 or 403 from `getImage` to `onRefused`. (no rule) (pair review reviewer 1)
+- 2. minor web/src/pages/Admin.tsx: `timeFormat.format(new Date(row.createdAt))` throws a RangeError if the server ever sends an unparsable `createdAt`. That would crash the whole page. `queueItem` in admin-api.ts only checks that `createdAt` is a string. Validate with `Number.isNaN(Date.parse(...))` in `queueItem`, so a bad row becomes a load failure. (no rule) (pair review reviewer 1)
+- 3. minor web/src/pages/Admin.tsx: on a non-refusal queue reload failure, `setProblem(loadFailed)` leaves the stale `items` on screen next to the error. Clear the rows, or label them as stale. Also, `sessionStorage.getItem` in the initial state is unguarded and throws in browsers with storage disabled. Wrap it in try/catch. (no rule) (pair review reviewer 1)
+- 4. minor web/src/admin/admin-api.ts: `status` is cast with `as AdminListing['status']` without validation. Not exploitable. Only worth checking if the status is ever rendered. (no rule) (pair review reviewer 1)
