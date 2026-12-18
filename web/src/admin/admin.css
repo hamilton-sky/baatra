@@ -1,0 +1,11 @@
+.lm-queue { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.lm-queue-row { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; inline-size: 100%; min-block-size: 44px; min-inline-size: 44px; padding-block: .5rem; padding-inline: .75rem; font: inherit; text-align: start; border: 1px solid #5b6b63; border-radius: .5rem; background: #fffdfa; color: inherit; cursor: pointer; }
+.lm-queue-row[aria-current="true"] { border-color: var(--teal); border-width: 2px; }
+.lm-queue-name { font-weight: 700; }
+.lm-queue-note { color: #1d5a3f; }
+.lm-admin-detail { display: grid; gap: .75rem; margin-block-end: 1.5rem; }
+.lm-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; margin: 0; }
+.lm-fields dt { font-weight: 700; }
+.lm-fields dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.lm-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
+.lm-secondary { border-color: #a4001f; background: #fffdfa; color: #a4001f; }

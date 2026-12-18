@@ -1,7 +1,7 @@
 # Add the admin review page for the queue, approve and reject
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 08
 Test first: yes
 Level: 3
@@ -44,3 +44,9 @@ prints "failed":[]
 
 ## Answer
 
+- **Built**: `web/src/pages/Admin.tsx` (sign-in, queue, detail, approve and reject), `web/src/admin/admin-api.ts` (the only code that sends the bearer header; outcome union `ok | unauthorized | forbidden | conflict | failed`), `web/src/admin/admin.css`, `web/test/admin.test.mjs` (7 tests, committed first as `test(listing-moderation): 11 failing test`, which failed every test on the `module exists` assertion).
+- **Proof**: `node --test --test-reporter=tap web/test/admin.test.mjs` on Node 24.24.0: `# pass 7`, `# fail 0`. `node plans/discovery/verify.mjs test`: `pass 99`, `fail 0`, `Verified project test`. `npx tsc --noEmit`, `npx eslint web` and `npm run lint` print nothing. The acceptance run was not run by the builder (left to the conductor).
+- **Decisions**: the token lives in `sessionStorage` under `baatra-admin-token` and in React state only; the password input is unmounted after sign-in and cleared on submit. A blank code shows `יש להזין קוד גישה` without a request. The image URL is rebuilt from the id (`/api/admin/listings/:id/image`) instead of trusting `imageUrl`, so the header only goes to same-origin admin paths. The reject reason is sent trimmed. A 409 on a decision shows `הרישום כבר טופל. רשימת הממתינים עודכנה` and reloads the queue. Detail opens above the queue; the detail fields are stacked (not a two-column grid) so nothing overflows at 320px with a doubled root font size.
+- **Shortcuts taken**: none.
+- **For later tickets**: 14 should name `/admin/review` and that the access code is kept per tab in `sessionStorage`. Business names that contain `אישור` or `דחייה` would also match a name-substring button locator for those words; acceptance uses the business name for rows and exact-looking labels, so it does not clash today.
+- **Handoff**: the admin page is done and tested at `/admin` and `/admin/review`; no server change was needed.
