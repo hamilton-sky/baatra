@@ -1,7 +1,7 @@
 # Serve the HTML shell for the new page paths
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: yes
 Level: 3
@@ -105,3 +105,9 @@ codeintel: none run
 STATUS: fail
 EVIDENCE: `node --test server/dist/server/test/spa-shell.test.js` gave 2 pass, 0 fail. `node plans/discovery/verify.mjs test` printed "Node 24 is required". `node plans/discovery/acceptance/run.mjs` printed a harness error with `"failed":[]` and 9 skipped. Done when bullet 2 is therefore unverified and I marked it NOT MET.
 REVIEW: FAIL
+
+## Answer (round 2)
+
+**Review fixes**: the only blocking finding was that Done when bullet 2 could not be rechecked on Node 26. No code change was needed. Re-ran on Node 24.24.0: `node plans/discovery/verify.mjs test` printed "Verified project test" (tests 81, pass 81, fail 0); `node --test server/dist/server/test/spa-shell.test.js` pass 2, fail 0; `node plans/discovery/acceptance/run.mjs` printed `"passed":[9 criteria],"failed":[]` (executed 9, passed 9). The three minor quality findings (sendFile error callback, looser response type, HEAD and trailing slash not pinned) are optional and left alone to stay in scope.
+
+Handoff: shell routes are in place and verified on Node 24; nothing further for later tickets.
