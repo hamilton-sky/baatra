@@ -1,7 +1,7 @@
 # Wire the registry and options into the Nest app
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 03
 Test first: yes
 Level: 3
@@ -46,3 +46,15 @@ prints "failed":[]
 - docs: https://docs.nestjs.com/modules#global-modules (exported providers of a `@Global()` module need no import) and https://docs.nestjs.com/fundamentals/lifecycle-events (`app.close()` runs `onModuleDestroy`); `map.md` Decisions, Nest facts, for the local probe (`listen()` alone runs init hooks)
 
 ## Answer
+
+Built: `DirectoryOptions` gained `dbFile`, `admins`, `notifyOutage`, `dispatchIntervalMs`; `DirectoryService` takes the `Registry` as second argument (stored, unused). New `CoreModule` (`@Global()`, `CoreModule.forRoot(options)` dynamic module) provides and exports `'DIRECTORY_OPTIONS'`, `Registry` (opened from `dbFile ?? ':memory:'`, one `console.warn` when in memory, closed in the module's `onModuleDestroy`) and `DirectoryService`. Empty shells `RegistrationModule`, `AdminModule`, `NotificationsModule`, `PublicListingsModule`; `AppModule.configure` imports them and `CoreModule.forRoot`. `main.ts` passes `DIRECTORY_DB_FILE` and `BAATRA_ADMINS`. Test `server/test/core-wiring.test.ts` (test-only commit first).
+
+Proof: `node --test server/dist/server/test/core-wiring.test.js` pass 3, fail 0. `node plans/discovery/verify.mjs test` printed `Verified project test` (exit 0). `node plans/discovery/acceptance/run.mjs` printed `"failed":[]` with nine passed. eslint on server clean, `npm run build` clean.
+
+Decisions: `CoreModule.forRoot(options)` because the options are only known in `configure`; the registry is closed by `CoreModule.onModuleDestroy` since `registry.ts` is not editable here.
+
+Shortcuts taken: none.
+
+For later tickets: inject `'DIRECTORY_OPTIONS'`, `Registry` and `DirectoryService` anywhere without importing `CoreModule`. The DirectoryService registry field is `private readonly registry`; ticket 06 starts using it.
+
+Handoff: wiring is done and the four shells are empty and imported by `AppModule`; later tickets fill the shells and never touch `app.module.ts`, `main.ts` or the options.

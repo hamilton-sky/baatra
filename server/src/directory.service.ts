@@ -1,12 +1,17 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { categories, type CitiesResponse, type DirectoryError, type SearchResponse } from '../../shared/discovery.js';
 import { DirectoryDataError, loadDirectory } from './directory.data.js';
+import type { Registry } from './moderation/registry.js';
 import { hoursForSearch, israelSunset, type Sunset } from './israel-hours.js';
 
 export interface DirectoryOptions {
   directoryFile: string;
   now?: () => Date;
   sunset?: Sunset;
+  dbFile?: string;
+  admins?: string;
+  notifyOutage?: () => boolean;
+  dispatchIntervalMs?: number;
 }
 
 function invalidSearch(): never {
@@ -67,7 +72,10 @@ function parseSearch(url: string) {
 }
 
 export class DirectoryService {
-  constructor(private readonly options: DirectoryOptions) {}
+  constructor(
+    private readonly options: DirectoryOptions,
+    private readonly registry: Registry,
+  ) {}
 
   private async snapshot() {
     try {

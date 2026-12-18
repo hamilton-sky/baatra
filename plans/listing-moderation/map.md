@@ -91,3 +91,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 01 — `shared/moderation.ts` holds the contract and `validateRegistration` (undefined is required, null is invalid, reversed hours mark `closes`).
 02 — `sanitizeImage` in server/src/moderation/image.ts parses and rebuilds JPEG/PNG without metadata; exact-match declaredType, size checked first.
 03 — registry store over node:sqlite (db.ts, migrations.ts, registry.ts) with random-id outbox; due() is id order, not creation order.
+12 — CoreModule.forRoot(options) is global and exports 'DIRECTORY_OPTIONS', Registry, DirectoryService; four empty shell modules are imported by AppModule.
