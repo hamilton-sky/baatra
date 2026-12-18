@@ -87,3 +87,5 @@ These are decided in the plan; overrule any of them at approval and the affected
 - user: the in-app text-size control of Technical Specification 2D (NFR-A2) is deferred; the new pages use rem units and a 16px base so browser font scaling works. Applied default: deferred.
 - user: the image is optional at registration (FR3 says "can submit", Story 1.3 says "if exists", Story 1.2's criterion says required). Applied default: optional.
 - user: the form asks for two phone numbers, the business phone (public) and a separate WhatsApp number for updates (private, the recipient of every notification), because Story 1.1 and Story 1.4 name `submitter_phone` while the PRD Journey and Story 1.2 list one "phone". Applied default: two fields. Alternative: one field that is both the public contact and the notification recipient; it would drop the extra required field from the mobile form but publishes the notification number.
+
+01 — `shared/moderation.ts` holds the contract and `validateRegistration` (undefined is required, null is invalid, reversed hours mark `closes`).
