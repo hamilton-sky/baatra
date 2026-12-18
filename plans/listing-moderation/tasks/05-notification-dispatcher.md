@@ -1,7 +1,7 @@
 # Deliver notification intents through a local capture with retry
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 12
 Test first: yes
 Level: 3
@@ -51,3 +51,14 @@ prints dispatcher logs one line per failed attempt without phone, body, reason o
 
 ## Answer
 
+Built: `server/src/notifications/channel.ts`, `local-capture.ts`, `messages.ts`, `dispatcher.ts`, `notifications.module.ts` (registers `NotificationDispatcher`); test `server/test/notifications.test.ts` (own commit first, failing on `module exists`).
+
+Proof: `node --test server/dist/server/test/notifications.test.js` printed 8 tests, pass 8, fail 0, including the outage test and the log test named in the check block. `node plans/discovery/verify.mjs test` exited 0 and printed `Verified project test` (tests 51, pass 51, fail 0, so `israel-hours.test.ts` still counts one clock read per search). `npm run lint` and `verify.mjs typecheck` were clean.
+
+Decisions: the channel reads `options.now` itself for `captured_at` because `send` takes only `{id, to, body}`; the dispatcher reads the clock once per pass, after `hasUndelivered()`. `LocalCaptureChannel` treats the UNIQUE failure on `captured_notifications.outbox_id` as already captured, so a crash-resend marks the intent sent without a second row (registry.ts is outside Touches). A `running` flag stops overlapping passes; a pass batch is 50 due intents. A timer pass that throws logs one `console.warn` with the error message only.
+
+Shortcuts taken: none.
+
+For later tickets: tests that check pending outbox rows must pass `dispatchIntervalMs: 0`, since the default timer is 1000 ms. `messageFor(kind, payload)` is exported from `messages.ts`.
+
+Handoff: the dispatcher delivers outbox intents to `captured_notifications` with backoff and a 10-attempt cap; ticket 14 can describe `local-capture` and the `captured_notifications` table.

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationDispatcher } from './dispatcher.js';
 
-@Module({})
+@Module({ providers: [NotificationDispatcher] })
 export class NotificationsModule {}

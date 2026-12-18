@@ -93,3 +93,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 03 — registry store over node:sqlite (db.ts, migrations.ts, registry.ts) with random-id outbox; due() is id order, not creation order.
 12 — CoreModule.forRoot(options) is global and exports 'DIRECTORY_OPTIONS', Registry, DirectoryService; four empty shell modules are imported by AppModule.
 04 — POST /api/listings in RegistrationController: multer limits via controller-scoped filter, req.is multipart check, city read from the live snapshot, image sanitized before Registry.create.
+05 — NotificationDispatcher (timer, hasUndelivered before the clock, backoff 30 s doubling to 15 min, fail at 10) delivers through LocalCaptureChannel; a UNIQUE capture is treated as already captured.
