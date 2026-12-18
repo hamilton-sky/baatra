@@ -1,7 +1,7 @@
 # Add the upload image validator that strips metadata
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: yes
 Level: 3
@@ -47,3 +47,9 @@ prints sanitizeImage strips EXIF, XMP, comment and text metadata
 
 ## Answer
 
+- **Built**: `server/src/moderation/image.ts` (new, `sanitizeImage`), `server/test/image.test.ts` (new, 7 tests).
+- **Proof**: `node --test server/dist/server/test/image.test.js` -> 7 pass, 0 fail, including `sanitizeImage strips EXIF, XMP, comment and text metadata` (asserts no `Exif`/`tEXt`/`eXIf` bytes). `node plans/discovery/verify.mjs test` -> exit 0, `Verified project test`. `npm run lint` and `npm run typecheck` clean. Test-only commit 6416979 failed all 7 on the `module exists` assertion. Full suite left to the conductor's gate.
+- **Decisions**: size check runs before sniffing; `declaredType` must equal the sniffed type exactly (no `image/jpg` alias). A JPEG must contain at least one SOS and a PNG at least one IDAT, otherwise `unsupported`. JPEG fill bytes (`FF FF`) between segments are dropped; scan data is copied verbatim up to the next real marker, so DRI, RSTn and multi-scan files are kept. PNG `IEND` must have length 0.
+- **Shortcuts taken**: none. Pixel data is not decoded, so a structurally valid file with garbage entropy data is accepted.
+- **For later tickets**: import `{ sanitizeImage }` from `server/src/moderation/image.js`; `maxBytes` is a parameter (pass `MAX_IMAGE_BYTES`); declared type must be the exact `image/jpeg` or `image/png`.
+- **Handoff**: `sanitizeImage(bytes, { maxBytes, declaredType? })` is done and tested and returns `{ok,type,bytes:Buffer}` or `{ok:false,reason}`. Ticket 04 maps `too_large` to 413 and `unsupported` to 415.

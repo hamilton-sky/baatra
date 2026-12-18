@@ -89,3 +89,4 @@ These are decided in the plan; overrule any of them at approval and the affected
 - user: the form asks for two phone numbers, the business phone (public) and a separate WhatsApp number for updates (private, the recipient of every notification), because Story 1.1 and Story 1.4 name `submitter_phone` while the PRD Journey and Story 1.2 list one "phone". Applied default: two fields. Alternative: one field that is both the public contact and the notification recipient; it would drop the extra required field from the mobile form but publishes the notification number.
 
 01 — `shared/moderation.ts` holds the contract and `validateRegistration` (undefined is required, null is invalid, reversed hours mark `closes`).
+02 — `sanitizeImage` in server/src/moderation/image.ts parses and rebuilds JPEG/PNG without metadata; exact-match declaredType, size checked first.
