@@ -1,7 +1,7 @@
 # Add the public listing detail page
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 06, 09
 Test first: yes
 Level: 2
@@ -42,3 +42,9 @@ prints "failed":[]
 
 ## Answer
 
+- **Built**: `web/src/pages/Listing.tsx`, `web/src/listing/listing-api.ts` (`getListing` returns ok, notFound or failed; shape rules redeclared locally because `discovery-api.ts` keeps its validators private), `web/src/listing/listing.css`, `web/test/listing.test.mjs`.
+- **Proof**: `node --test --test-reporter=tap web/test/listing.test.mjs` printed `# pass 7`, `# fail 0` (the test-only commit failed 7 of 7 on `module exists`); `node plans/discovery/verify.mjs test` printed `Verified project test`; `node plans/discovery/acceptance/run.mjs` printed `"failed":[]`; typecheck, lint and build each printed `Verified project ...`. The whole Test command is the conductor's gate.
+- **Decisions**: schedule times in the table are plain `td.lm-ltr` cells, not `bdi dir="ltr"`, so today's hours stay the only `bdi[dir="ltr"]` with that text (the acceptance test filters on it). The call link has no `aria-label` so its name is exactly `חיוג`. Retry error text is `לא הצלחנו לטעון את העסק. נסו שוב` with a `ניסיון חוזר` button (`lm-submit` for the 44px target). Added a seventh test for that retry path.
+- **Shortcuts taken**: none.
+- **For later tickets**: the 404 text is an `h1`; a non-404 status or invalid shape is the retryable error.
+- **Handoff**: the public `/listing/:id` page is done and pinned by `web/test/listing.test.mjs`; nothing further is needed from it.
