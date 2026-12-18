@@ -26,13 +26,16 @@ export async function submitListing(body: FormData): Promise<SubmitOutcome> {
   } catch {
     return { kind: 'failed' };
   }
-  if (response.status === 201) return { kind: 'created' };
-  if (response.status === 413) return { kind: 'image', problem: 'size' };
-  if (response.status === 415) return { kind: 'image', problem: 'type' };
-  if (response.status === 400) {
-    const data: unknown = await response.json().catch(() => null);
-    const fields = fieldErrors(typeof data === 'object' && data !== null ? (data as { fields?: unknown }).fields : null);
-    if (Object.keys(fields).length > 0) return { kind: 'fields', fields };
+  if (response.status !== 400) {
+    // Chromium never completes an unread no-store response, so finish reading it.
+    await response.text().catch(() => '');
+    if (response.status === 201) return { kind: 'created' };
+    if (response.status === 413) return { kind: 'image', problem: 'size' };
+    if (response.status === 415) return { kind: 'image', problem: 'type' };
+    return { kind: 'failed' };
   }
+  const data: unknown = await response.json().catch(() => null);
+  const fields = fieldErrors(typeof data === 'object' && data !== null ? (data as { fields?: unknown }).fields : null);
+  if (Object.keys(fields).length > 0) return { kind: 'fields', fields };
   return { kind: 'failed' };
 }

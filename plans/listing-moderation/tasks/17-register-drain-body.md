@@ -1,7 +1,7 @@
 # Make the registration page read the 201 answer so the response completes
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: —
 Test first: yes
 Level: 3
@@ -41,3 +41,10 @@ prints "failed":[]
 - `plans/listing-moderation/acceptance/story_1_register_a_listing.test.mjs` (`reg-creates-pending`, the browser test that hangs)
 
 ## Answer
+
+- **Built**: `web/src/register/register-api.ts` (every non-400 status now awaits `response.text()` with read failures ignored before it maps to its outcome; the 400 branch is unchanged in behaviour), `web/test/register-body.test.mjs` (new).
+- **Proof**: `node --test web/test/register-body.test.mjs web/test/register.test.mjs` gave `# pass 7`, `# fail 0` on Node 24 (the new test failed by assertion `[false]` vs `[true]` in the test-only commit first). `node plans/discovery/verify.mjs test` exit 0, prints `Verified project test`. `node plans/discovery/acceptance/run.mjs` printed `"failed":[]` with 9 passed. The listing-moderation acceptance run is the conductor's.
+- **Decisions**: one drain for all non-400 statuses instead of one per branch; the 400 branch is flattened because its `json()` read is the drain.
+- **Shortcuts taken**: none.
+- **For later tickets**: none.
+- **Handoff**: the register page now reads every response body, so `response.json()` on `POST /api/listings` completes in the browser; nothing else changed.
