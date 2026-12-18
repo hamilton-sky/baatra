@@ -1,7 +1,7 @@
 # Publish approved listings through search, detail and image routes
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 01, 12
 Test first: yes
 Level: 3
@@ -52,3 +52,19 @@ prints "failed":[]
 
 ## Answer
 
+**Built**: `server/src/directory.service.ts` (registry rows appended to search; `detail` and `image` methods; 404 helper), `server/src/listings/listings.controller.ts` (new, `GET /api/listings/:id` and `/:id/image`), `server/src/listings/listings.module.ts` (registers the controller), `server/test/listings.test.ts` (new, six tests, test-only commit first).
+
+**Proof**:
+- `node --test server/dist/server/test/listings.test.js`: pass 6, fail 0 (the test-only commit failed all six by the `module exists` assertion).
+- `node plans/discovery/verify.mjs test`: tests 57, pass 57, fail 0, prints `Verified project test` (includes existing search tests and `israel-hours.test.ts` unchanged).
+- `dispatchIntervalMs: 0` is in the compiled test (`start()` helper); the listings tests pass with it.
+- `node plans/discovery/acceptance/run.mjs`: executed 9, passed 9, `"failed":[]`.
+- `npx eslint server shared`: clean.
+
+**Decisions**: registered rows are mapped to `DirectoryListing` and concatenated after the fixture rows, so the existing loop, filters and `hoursForSearch` apply unchanged (one clock read). Detail and image share one `approved()` lookup (fixture id first, then registry), so every non-approved, unknown, malformed or city-less case is the same `not_found` 404. The 404 body type is local because `DirectoryError` lives in `shared/` (outside Touches). Image is sent as a `StreamableFile` with its stored type; `Cache-Control: no-store` also holds on the 404s (tested).
+
+**Shortcuts taken**: none.
+
+**For later tickets**: `DirectoryError` in `shared/discovery.ts` does not list `not_found`; add it if web code needs to type the 404. `schedule` for a detail response is derived from the hours map in order 7,1,2,3,4,5.
+
+Handoff: Public search, detail and image routes are live for approved registry and fixture listings; pending, rejected, unknown and city-less ids all return the identical 404. Web tickets can link to `/api/listings/:id` and use `imageUrl`.

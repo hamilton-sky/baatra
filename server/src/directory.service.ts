@@ -1,7 +1,8 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { categories, type CitiesResponse, type DirectoryError, type SearchResponse } from '../../shared/discovery.js';
-import { DirectoryDataError, loadDirectory } from './directory.data.js';
-import type { Registry } from './moderation/registry.js';
+import type { ListingDetail } from '../../shared/moderation.js';
+import { DirectoryDataError, loadDirectory, type DirectoryListing } from './directory.data.js';
+import type { Registry, StoredImage, StoredListing } from './moderation/registry.js';
 import { hoursForSearch, israelSunset, type Sunset } from './israel-hours.js';
 
 export interface DirectoryOptions {
@@ -71,6 +72,23 @@ function parseSearch(url: string) {
   return { city, category, keyword, openNow: openNow === 'true' };
 }
 
+const registeredDays = [7, 1, 2, 3, 4, 5];
+
+function notFound(): never {
+  throw new HttpException({ error: 'not_found' }, HttpStatus.NOT_FOUND);
+}
+
+// Saturday is absent: registered businesses are closed on it.
+function fromRegistry(row: StoredListing): DirectoryListing {
+  const interval = { opens: row.opens, closes: row.closes };
+  return {
+    id: row.id, name: row.name, category: row.category as DirectoryListing['category'], city: row.city,
+    neighborhood: row.neighborhood, phone: row.phone, illustration: row.category as DirectoryListing['illustration'],
+    approval: 'approved', hours: Object.fromEntries(registeredDays.map(day => [day, interval])),
+    fridayOffsetMinutes: row.fridayOffsetMinutes,
+  };
+}
+
 export class DirectoryService {
   constructor(
     private readonly options: DirectoryOptions,
@@ -102,7 +120,8 @@ export class DirectoryService {
     const foldedKeyword = keyword && foldSearchText(keyword);
     const getHours = hoursForSearch(now, location, this.options.sunset ?? israelSunset);
     const results: SearchResponse['results'] = [];
-    for (const listing of snapshot.listings) {
+    const approvedRegistered = this.registry.approved().filter(row => row.city === city).map(fromRegistry);
+    for (const listing of [...snapshot.listings, ...approvedRegistered]) {
       if (listing.approval !== 'approved' || listing.city !== city ||
           (filterCategory !== null && listing.category !== filterCategory) ||
           (foldedKeyword && !foldSearchText(listing.name).includes(foldedKeyword) &&
@@ -116,5 +135,36 @@ export class DirectoryService {
       results.push({ id, name, category, neighborhood, cityName: location.name, phone, illustration, status, hours });
     }
     return { results };
+  }
+
+  /** The approved fixture or registry listing for an id, with its city; every other case is the same 404. */
+  private async approved(id: string) {
+    const snapshot = await this.snapshot();
+    let listing = snapshot.listings.find(candidate => candidate.id === id);
+    if (!listing) {
+      const row = this.registry.get(id);
+      if (row?.status === 'approved') listing = fromRegistry(row);
+    }
+    const city = listing && snapshot.cities.find(({ id: cityId }) => cityId === listing.city);
+    if (!listing || listing.approval !== 'approved' || !city) return notFound();
+    return { listing, city };
+  }
+
+  async detail(id: string): Promise<ListingDetail> {
+    const now = this.options.now?.() ?? new Date();
+    const { listing, city } = await this.approved(id);
+    const { status, hours } = hoursForSearch(now, city, this.options.sunset ?? israelSunset)(listing);
+    return {
+      id, name: listing.name, category: listing.category, cityName: city.name, neighborhood: listing.neighborhood,
+      phone: listing.phone, status, hours,
+      schedule: registeredDays.filter(day => listing.hours[day]).map(day => ({ day, ...listing.hours[day]! })),
+      fridayOffsetMinutes: listing.fridayOffsetMinutes ?? 60,
+      imageUrl: this.registry.image(id) ? `/api/listings/${id}/image` : null,
+    };
+  }
+
+  async image(id: string): Promise<StoredImage> {
+    await this.approved(id);
+    return this.registry.image(id) ?? notFound();
   }
 }
