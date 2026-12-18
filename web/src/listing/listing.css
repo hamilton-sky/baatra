@@ -1,0 +1,8 @@
+.lm-detail { display: grid; gap: .75rem; }
+.lm-meta { margin: 0; }
+.lm-hours { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.lm-call { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-block-size: 44px; min-inline-size: 44px; padding-inline: 1rem; border-radius: .5rem; background: var(--teal); color: #fff; font-weight: 700; text-decoration: none; justify-self: start; }
+.lm-schedule { inline-size: 100%; border-collapse: collapse; }
+.lm-schedule caption { text-align: start; font-weight: 700; padding-block-end: .25rem; }
+.lm-schedule th, .lm-schedule td { padding-block: .375rem; padding-inline: .5rem; border-block-end: 1px solid #d5ddd8; text-align: start; font-weight: 400; }
+.lm-image { max-inline-size: 100%; block-size: auto; border-radius: .5rem; }
