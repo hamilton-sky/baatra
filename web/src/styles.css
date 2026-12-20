@@ -234,4 +234,6 @@ button, select, input[type="checkbox"] { cursor: pointer; }
   .hero--selected + .filters { margin-block-start: 12px; }
   .listing-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
   .listing-table th { padding-inline: 2px; }
+  .listing-table th:first-child { width: 26%; }
+  .listing-table th:nth-child(2) { width: 23%; }
 }

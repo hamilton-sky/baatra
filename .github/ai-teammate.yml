@@ -1,0 +1,6 @@
+setup: node plans/discovery/verify.mjs setup && ./node_modules/.bin/playwright install --with-deps chromium
+commands: .github/ai-teammate/commands.md
+checks: [CI]
+wait-for-ci: true
+wait-minutes: 30
+fix-rounds: 0
