@@ -1,6 +1,8 @@
-setup: node plans/discovery/verify.mjs setup && ./node_modules/.bin/playwright install --with-deps chromium
-commands: .github/ai-teammate/commands.md
+setup: npm ci && ./node_modules/.bin/playwright install --with-deps chromium
+node-version: 24
+agent: claude
+model: claude-opus-5-6
+check-rounds: 1
 checks: [CI]
 wait-for-ci: true
 wait-minutes: 30
-fix-rounds: 0

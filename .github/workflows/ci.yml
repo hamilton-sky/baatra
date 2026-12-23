@@ -1,6 +1,7 @@
 name: CI
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main, 'ai/**']
   workflow_dispatch:
@@ -39,3 +40,6 @@ jobs:
           npm test | tee "$RUNNER_TEMP/tests.log"
           node plans/listing-moderation/acceptance/run.mjs | tee "$RUNNER_TEMP/acceptance.log"
           node .github/check-results.mjs "$RUNNER_TEMP/tests.log" "$RUNNER_TEMP/acceptance.log"
+      - name: Compare the old and new tests
+        if: github.event_name == 'pull_request'
+        run: pipx run skywrights==1.0.0 check --tests
