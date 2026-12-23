@@ -9,3 +9,6 @@
 .lm-fields dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .lm-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
 .lm-secondary { border-color: #a4001f; background: #fffdfa; color: #a4001f; }
+.lm-zero-results { inline-size: 100%; margin-block-start: 1rem; border-collapse: collapse; }
+.lm-zero-results th, .lm-zero-results td { padding-block: .5rem; padding-inline: .25rem; border-block-end: 1px solid #5b6b63; text-align: start; overflow-wrap: anywhere; }
+.lm-zero-results th:last-child { inline-size: min(5rem, 28vw); }

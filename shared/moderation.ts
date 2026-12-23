@@ -56,6 +56,14 @@ export interface AdminListing extends AdminQueueItem {
   imageUrl: string | null;
 }
 
+/** How often a category and city were searched without a result; `category` is null for a search without one. */
+export interface ZeroResultItem {
+  category: Category | null;
+  city: string;
+  cityName: string;
+  count: number;
+}
+
 export type RegistrationResult =
   | { ok: true; value: RegistrationFields }
   | { ok: false; fields: RegistrationFieldErrors };

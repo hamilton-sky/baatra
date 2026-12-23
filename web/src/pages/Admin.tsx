@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { AdminListing, AdminQueueItem } from '../../../shared/moderation';
 import { approveListing, getImage, getListing, getQueue, rejectListing, type Result } from '../admin/admin-api';
+import { ZeroResults } from '../admin/ZeroResults';
 import { categoryLabels } from '../categories';
 import '../moderation.css';
 import '../admin/admin.css';
@@ -134,6 +135,7 @@ function Detail({ token, id, onRefused, onDecided, onConflict }: {
 }
 
 export default function Admin() {
+  const showZeroResults = /^\/admin\/zero-results\/?$/.test(location.pathname);
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
   const [code, setCode] = useState('');
   const [items, setItems] = useState<AdminQueueItem[] | null>(null);
@@ -152,7 +154,7 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || showZeroResults) return;
     let cancelled = false;
     void getQueue(token).then(result => {
       if (cancelled) return;
@@ -163,7 +165,7 @@ export default function Admin() {
       else setProblem(text.loadFailed);
     });
     return () => { cancelled = true; };
-  }, [token, reloads, signOut]);
+  }, [token, reloads, signOut, showZeroResults]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -207,6 +209,8 @@ export default function Admin() {
           {problem && <p className="lm-error" role="alert">{problem}</p>}
           <button type="submit" className="lm-submit">{text.signIn}</button>
         </form>
+      ) : showZeroResults ? (
+        <ZeroResults token={token} onRefused={signOut} />
       ) : (
         <>
           <h1 className="lm-title">{text.title}</h1>

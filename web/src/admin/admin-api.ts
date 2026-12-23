@@ -1,4 +1,4 @@
-import type { AdminListing, AdminQueueItem } from '../../../shared/moderation';
+import type { AdminListing, AdminQueueItem, ZeroResultItem } from '../../../shared/moderation';
 import { categoryLabels } from '../categories';
 
 export type Failure = { kind: 'unauthorized' | 'forbidden' | 'conflict' | 'failed' };
@@ -38,6 +38,17 @@ function listing(value: unknown): AdminListing {
   };
 }
 
+function zeroResultItem(value: unknown): ZeroResultItem {
+  const data = record(value);
+  const category = data.category === null ? null : text(data.category);
+  if ((category !== null && !(category in categoryLabels)) || typeof data.count !== 'number') {
+    throw new Error('Invalid admin response');
+  }
+  return {
+    category: category as ZeroResultItem['category'], city: text(data.city), cityName: text(data.cityName), count: data.count,
+  };
+}
+
 /** Every status the server can answer maps to one outcome; the token only ever leaves in this header. */
 async function request<T>(token: string, path: string, read: (response: Response) => Promise<T>, init: RequestInit = {}): Promise<Result<T>> {
   let response: Response;
@@ -65,6 +76,14 @@ export function getQueue(token: string): Promise<Result<AdminQueueItem[]>> {
     const items = record(await response.json()).items;
     if (!Array.isArray(items)) throw new Error('Invalid admin response');
     return items.map(queueItem);
+  });
+}
+
+export function getZeroResults(token: string): Promise<Result<ZeroResultItem[]>> {
+  return request(token, '/api/admin/zero-results', async response => {
+    const items = record(await response.json()).items;
+    if (!Array.isArray(items)) throw new Error('Invalid admin response');
+    return items.map(zeroResultItem);
   });
 }
 

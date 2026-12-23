@@ -44,6 +44,7 @@ Pages:
 
 - `/register`: the registration form.
 - `/admin/review`: the review queue. Enter the token to list pending listings, approve one, or reject it with a required reason.
+- `/admin/zero-results`: the searches that found nothing, counted per category and city, the most frequent first, with a filter by city. It uses the same token.
 - `/listing/<id>`: the public page of an approved listing. Pending and rejected ids answer 404.
 
 Notifications about a registration, approval or rejection go to a `local-capture` adapter. It writes each message to the `captured_notifications` table and never sends anything to WhatsApp. Read them with `node:sqlite`:
@@ -51,6 +52,14 @@ Notifications about a registration, approval or rejection go to a `local-capture
 ```sh
 node -e "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(db.prepare('SELECT recipient, body, captured_at FROM captured_notifications ORDER BY captured_at').all())" /absolute/path/to/registry.sqlite
 ```
+
+Every search that finds nothing is stored in the `zero_result_events` table with its category (empty when none was chosen), city and time. The search word and anything about the searcher are not stored. The server adds the table the first time it opens an existing database file; copy the file first if it holds anything you want to keep.
+
+Read the counts as demand, not as a number of people:
+
+- The search page sends a request on every keystroke, so one person typing one word can add several events.
+- A search with a word or with "open now" counts too, so a row doesn't always mean that the city has no business in that category.
+- Anyone can raise the counts, because there is no rate limit. Old events are never deleted, so the table keeps growing.
 
 Known limits:
 

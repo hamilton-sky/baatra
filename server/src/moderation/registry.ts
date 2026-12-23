@@ -42,6 +42,8 @@ export type OutboxIntent = {
   createdAt: string;
 };
 
+export type ZeroResultCount = { category: string | null; city: string; count: number };
+
 type Row = Record<string, SQLInputValue>;
 
 // The blob column is never selected here: hasImage comes from an EXISTS subquery.
@@ -213,6 +215,26 @@ export class Registry {
          VALUES (?, ?, 'local-capture', ?, ?, ?)`,
       )
       .run(newId('cap'), outboxId, recipient, body, now.toISOString());
+  }
+
+  /** Stores one search that found nothing; `category` is null when the search had none. */
+  recordZeroResult(category: string | null, city: string, now: Date): void {
+    this.db
+      .prepare('INSERT INTO zero_result_events (category, city, created_at) VALUES (?, ?, ?)')
+      .run(category, city, now.toISOString());
+  }
+
+  /** Searches that found nothing per category and city, most frequent first. SQLite sorts NULL first. */
+  zeroResults(): ZeroResultCount[] {
+    const rows = this.db
+      .prepare(
+        `SELECT category, city, count(*) AS n FROM zero_result_events
+         GROUP BY city, category ORDER BY n DESC, city, category`,
+      )
+      .all() as Row[];
+    return rows.map((row) => ({
+      category: row.category as string | null, city: row.city as string, count: row.n as number,
+    }));
   }
 
   private list(status: ListingStatus, order: string): StoredListing[] {

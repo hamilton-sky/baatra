@@ -49,6 +49,15 @@ const MIGRATIONS: readonly string[] = [
     captured_at TEXT NOT NULL
   );
   `,
+  // One row per search that found nothing. A NULL category is a search without a category filter.
+  `
+  CREATE TABLE zero_result_events (
+    id INTEGER PRIMARY KEY,
+    category TEXT,
+    city TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Applies every step not yet recorded in `schema_migrations`, each in its own transaction. */
