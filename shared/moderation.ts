@@ -56,6 +56,14 @@ export interface AdminListing extends AdminQueueItem {
   imageUrl: string | null;
 }
 
+/** How many searches for a category in a city found nothing. The category is null when none was chosen. */
+export interface ZeroResultItem {
+  category: Category | null;
+  city: string;
+  cityName: string;
+  count: number;
+}
+
 export type RegistrationResult =
   | { ok: true; value: RegistrationFields }
   | { ok: false; fields: RegistrationFieldErrors };

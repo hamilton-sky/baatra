@@ -42,6 +42,8 @@ export type OutboxIntent = {
   createdAt: string;
 };
 
+export type ZeroResultCount = { category: string | null; city: string; count: number };
+
 type Row = Record<string, SQLInputValue>;
 
 // The blob column is never selected here: hasImage comes from an EXISTS subquery.
@@ -90,7 +92,7 @@ function toListing(row: Row): StoredListing {
   };
 }
 
-/** The persistent listing store and notification outbox. The only place that writes SQL. */
+/** The persistent store of listings, notifications and searches that found nothing. The only place that writes SQL. */
 export class Registry {
   private constructor(private readonly db: Database) {}
 
@@ -213,6 +215,29 @@ export class Registry {
          VALUES (?, ?, 'local-capture', ?, ?, ?)`,
       )
       .run(newId('cap'), outboxId, recipient, body, now.toISOString());
+  }
+
+  /** Stores a search that found nothing. The category is null when the searcher chose none. */
+  recordZeroResult(category: string | null, city: string, now: Date): void {
+    this.db
+      .prepare('INSERT INTO zero_result_searches (category, city, searched_at) VALUES (?, ?, ?)')
+      .run(category, city, now.toISOString());
+  }
+
+  /** The searches that found nothing, counted by city and category, highest count first. */
+  zeroResults(): ZeroResultCount[] {
+    // SQLite sorts NULL first, so the row without a category leads the equal counts of its city.
+    const rows = this.db
+      .prepare(
+        `SELECT category, city, count(*) AS searches FROM zero_result_searches
+         GROUP BY city, category ORDER BY searches DESC, city, category`,
+      )
+      .all() as Row[];
+    return rows.map((row) => ({
+      category: row.category as string | null,
+      city: row.city as string,
+      count: row.searches as number,
+    }));
   }
 
   private list(status: ListingStatus, order: string): StoredListing[] {

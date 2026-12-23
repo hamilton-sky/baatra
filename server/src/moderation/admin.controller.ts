@@ -2,7 +2,7 @@ import {
   Body, Controller, Get, Header, HttpCode, HttpException, HttpStatus, Inject, Param, Post, Req, StreamableFile, UseGuards,
 } from '@nestjs/common';
 import type { Category } from '../../../shared/discovery.js';
-import type { AdminListing, AdminQueueItem } from '../../../shared/moderation.js';
+import type { AdminListing, AdminQueueItem, ZeroResultItem } from '../../../shared/moderation.js';
 import { DirectoryDataError, loadDirectory } from '../directory.data.js';
 import type { DirectoryOptions } from '../directory.service.js';
 import { AdminGuard, type AdminRequest } from './admin.guard.js';
@@ -38,6 +38,16 @@ export class AdminController {
   async queue(): Promise<{ items: AdminQueueItem[] }> {
     const cityNames = await this.cityNames();
     return { items: this.registry.pending().map((row) => this.queueItem(row, cityNames)) };
+  }
+
+  @Get('zero-results')
+  async zeroResults(): Promise<{ items: ZeroResultItem[] }> {
+    const cityNames = await this.cityNames();
+    return {
+      items: this.registry.zeroResults().map(({ category, city, count }) => ({
+        category: category as Category | null, city, cityName: cityNames.get(city) ?? city, count,
+      })),
+    };
   }
 
   @Get('listings/:id')

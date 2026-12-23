@@ -108,8 +108,10 @@ test('only the latest search renders and failures can retry with the same query'
     const keyword = page.getByRole('textbox', { name: 'חיפוש' });
     await visible(status.getByText('לא נמצאו עסקים מתאימים'));
     const region = await status.elementHandle();
+    const oldSent = page.waitForRequest(req => new URL(req.url()).searchParams.get('q') === 'old', { timeout: 5000 });
     await keyword.fill('old');
     await visible(status.getByText('מחפשים עסקים…'));
+    await oldSent;
     await keyword.fill('new');
     await visible(page.getByText('תוצאה חדשה'));
     release();
@@ -151,3 +153,58 @@ for (const [description, input, expected] of [
     assert.equal((await keyword.inputValue()).trim(), expected);
   });
 }
+
+test('typing sends one search after the last letter, and every other choice searches at once', async (t) => {
+  const { origin, page } = await openBrowser(t);
+  const searches = [];
+  await page.route('**/api/cities', route => route.fulfill({ json: { cities } }));
+  await page.route('**/api/search?*', route => {
+    searches.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+    return route.fulfill({ json: { results: [] } });
+  });
+  // Time in the page moves only when this test moves it, so a timer can't fire by itself.
+  await page.clock.install({ time: new Date('2026-06-10T09:00:00Z') });
+  await page.goto(origin);
+  await page.getByRole('combobox', { name: 'העיר שלי' }).locator('option[value="bnei-brak"]').waitFor({ state: 'attached', timeout: 5000 });
+  await page.clock.pauseAt(new Date('2026-06-10T10:00:00Z'));
+
+  const keyword = page.getByRole('textbox', { name: 'חיפוש' });
+  const type = async word => {
+    for (const letter of word) {
+      await keyword.pressSequentially(letter);
+      await page.clock.runFor(150);
+    }
+  };
+  /** The searches sent since the last call. The wait is real time, for a request that is still on its way. */
+  const sent = async () => {
+    await page.waitForTimeout(200);
+    return searches.splice(0);
+  };
+
+  await page.getByRole('combobox', { name: 'העיר שלי' }).selectOption('bnei-brak');
+  assert.deepEqual(await sent(), [{ city: 'bnei-brak' }], 'the city searches at once');
+
+  await keyword.focus();
+  await type('קייטרינג');
+  assert.deepEqual(await sent(), [], 'nothing is sent while typing');
+  await page.clock.runFor(300);
+  assert.deepEqual(await sent(), [], '450 ms after the last letter it still waits');
+  await page.clock.runFor(100);
+  assert.deepEqual(await sent(), [{ city: 'bnei-brak', q: 'קייטרינג' }]);
+  await page.clock.runFor(5000);
+  assert.deepEqual(await sent(), [], 'the word is sent once');
+
+  await keyword.clear();
+  await type('צלם');
+  await page.getByRole('button', { name: 'מקצוע', exact: true }).click();
+  assert.deepEqual(await sent(), [{ city: 'bnei-brak', category: 'professionals', q: 'צלם' }], 'a category searches at once');
+  await page.clock.runFor(5000);
+  assert.deepEqual(await sent(), [], 'the word is not sent again');
+
+  await keyword.clear();
+  await type('נגר');
+  await page.getByText('פתוח עכשיו', { exact: true }).click();
+  assert.deepEqual(await sent(), [{ city: 'bnei-brak', category: 'professionals', q: 'נגר', openNow: 'true' }], '"open now" searches at once');
+  await page.clock.runFor(5000);
+  assert.deepEqual(await sent(), [], 'the word is not sent again');
+});

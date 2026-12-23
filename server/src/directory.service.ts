@@ -134,7 +134,17 @@ export class DirectoryService {
       const { id, name, category, neighborhood, phone, illustration } = listing;
       results.push({ id, name, category, neighborhood, cityName: location.name, phone, illustration, status, hours });
     }
+    if (results.length === 0) this.recordZeroResult(filterCategory, city, now);
     return { results };
+  }
+
+  /** The searcher gets an answer also when the database can't write. */
+  private recordZeroResult(category: string | null, city: string, now: Date): void {
+    try {
+      this.registry.recordZeroResult(category, city, now);
+    } catch (error) {
+      console.warn(`a search that found nothing was not stored: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** The approved fixture or registry listing for an id, with its city; every other case is the same 404. */

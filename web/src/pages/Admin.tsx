@@ -1,18 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AdminListing, AdminQueueItem } from '../../../shared/moderation';
 import { approveListing, getImage, getListing, getQueue, rejectListing, type Result } from '../admin/admin-api';
+import { isRefusal, SignIn, useAccessCode, type Refusal } from '../admin/SignIn';
 import { categoryLabels } from '../categories';
 import '../moderation.css';
 import '../admin/admin.css';
 
-const TOKEN_KEY = 'baatra-admin-token';
-
 const text = {
   title: 'ממתינים לאישור',
-  signIn: 'כניסה',
-  code: 'קוד גישה',
-  unauthorized: 'יש להזין קוד גישה',
-  forbidden: 'אין הרשאה',
   empty: 'אין רישומים ממתינים',
   loading: 'טוענים…',
   hasImage: 'יש תמונה',
@@ -33,9 +28,6 @@ const text = {
 const timeFormat = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jerusalem' });
 
 type Notice = { tone: 'status' | 'alert'; text: string };
-type Refusal = 'unauthorized' | 'forbidden';
-
-const isRefusal = (kind: string): kind is Refusal => kind === 'unauthorized' || kind === 'forbidden';
 
 function Detail({ token, id, onRefused, onDecided, onConflict }: {
   token: string;
@@ -134,8 +126,7 @@ function Detail({ token, id, onRefused, onDecided, onConflict }: {
 }
 
 export default function Admin() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
-  const [code, setCode] = useState('');
+  const { token, refusal, signIn, refuse } = useAccessCode();
   const [items, setItems] = useState<AdminQueueItem[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -143,13 +134,12 @@ export default function Admin() {
   const [reloads, setReloads] = useState(0);
 
   const signOut = useCallback((kind: Refusal) => {
-    sessionStorage.removeItem(TOKEN_KEY);
-    setToken(null);
     setItems(null);
     setSelected(null);
     setNotice(null);
-    setProblem(kind === 'forbidden' ? text.forbidden : text.unauthorized);
-  }, []);
+    setProblem(null);
+    refuse(kind);
+  }, [refuse]);
 
   useEffect(() => {
     if (!token) return;
@@ -164,16 +154,6 @@ export default function Admin() {
     });
     return () => { cancelled = true; };
   }, [token, reloads, signOut]);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const entered = code.trim();
-    setCode('');
-    if (!entered) return setProblem(text.unauthorized);
-    sessionStorage.setItem(TOKEN_KEY, entered);
-    setProblem(null);
-    setToken(entered);
-  }
 
   function select(id: string) {
     setNotice(null);
@@ -195,18 +175,7 @@ export default function Admin() {
   return (
     <main className="lm-page" dir="rtl">
       {!token ? (
-        <form className="lm-form" onSubmit={submit} aria-labelledby="lm-sign-in-title">
-          <h1 id="lm-sign-in-title" className="lm-title">{text.signIn}</h1>
-          <div className="lm-field">
-            <label className="lm-label" htmlFor="lm-code">{text.code}</label>
-            <input
-              id="lm-code" className="lm-control lm-ltr" type="password" autoComplete="off" value={code}
-              aria-invalid={problem !== null} onChange={event => setCode(event.target.value)}
-            />
-          </div>
-          {problem && <p className="lm-error" role="alert">{problem}</p>}
-          <button type="submit" className="lm-submit">{text.signIn}</button>
-        </form>
+        <SignIn refusal={refusal} onSubmit={signIn} />
       ) : (
         <>
           <h1 className="lm-title">{text.title}</h1>
