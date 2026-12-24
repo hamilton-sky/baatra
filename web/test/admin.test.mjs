@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -295,4 +299,55 @@ test('admin page is RTL at 320px with 44px controls and logical properties only'
   }, physical.source);
   assert.ok(found.count > 0, 'lm- rules exist');
   assert.deepEqual(found.bad, []);
+});
+
+// This one runs against the real server with the built page, because the server compares the versions.
+test('admin page cannot approve a listing that the owner resubmitted after the admin opened it', async (t) => {
+  const { createDirectoryApp } = await import(new URL('../../server/dist/server/src/directory-app.js', import.meta.url));
+  const dir = await mkdtemp(join(tmpdir(), 'admin-version-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const dbFile = join(dir, 'registry.sqlite');
+  const app = await createDirectoryApp({
+    directoryFile: fileURLToPath(new URL('../../server/data/directory.json', import.meta.url)), dbFile, dispatchIntervalMs: 0,
+    admins: 'reviewer:' + createHash('sha256').update(TOKEN).digest('hex'),
+  });
+  t.after(() => app.close());
+  await app.listen(0, '127.0.0.1');
+  const origin = await app.getUrl();
+  const send = (path, body, bearer) => fetch(origin + path, {
+    method: 'POST', body, headers: { ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}) },
+  });
+  const form = name => {
+    const body = new FormData();
+    const fields = { name, category: 'food', city: 'bnei-brak', neighborhood: 'מרכז', phone: '0501230001', submitterPhone: '0501230002', opens: '08:00', closes: '22:00' };
+    for (const [key, value] of Object.entries(fields)) body.append(key, value);
+    return body;
+  };
+  const { id } = await (await send('/api/listings', form('עסק ישן'))).json();
+
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  await page.goto(origin + '/admin/review');
+  await signIn(page);
+  await rowsOf(page).filter({ hasText: 'עסק ישן' }).click();
+  await page.getByRole('region', { name: 'פרטי הרישום' }).getByText('עסק ישן').waitFor();
+
+  assert.equal((await send(`/api/admin/listings/${id}/reject`, JSON.stringify({ reason: 'חסרים פרטים' }), TOKEN)).status, 200);
+  const db = new DatabaseSync(dbFile, { readOnly: true });
+  const { token } = db.prepare('SELECT token FROM resubmit_links WHERE listing_id = ?').get(id);
+  db.close();
+  assert.equal((await send('/api/resubmit', form('עסק מתוקן'), token)).status, 200);
+
+  const answered = page.waitForResponse(`**/api/admin/listings/${id}/approve`);
+  await page.getByRole('button', { name: 'אישור', exact: true }).click();
+  assert.equal((await answered).status(), 409);
+  await page.getByRole('alert').filter({ hasText: /^הרישום כבר טופל\. רשימת הממתינים עודכנה$/ }).waitFor();
+  await rowsOf(page).filter({ hasText: 'עסק מתוקן' }).waitFor();
+  const detail = await (await fetch(`${origin}/api/admin/listings/${id}`, { headers: { authorization: `Bearer ${TOKEN}` } })).json();
+  assert.equal(detail.status, 'pending');
+
+  await rowsOf(page).filter({ hasText: 'עסק מתוקן' }).click();
+  await page.getByRole('button', { name: 'אישור', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'הרישום אושר' }).waitFor();
 });

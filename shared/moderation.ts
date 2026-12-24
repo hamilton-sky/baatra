@@ -56,6 +56,12 @@ export interface AdminListing extends AdminQueueItem {
   imageUrl: string | null;
 }
 
+/** What the private link in a rejection message shows its owner. */
+export interface RejectedListing extends RegistrationFields {
+  rejectionReason: string;
+  hasImage: boolean;
+}
+
 export type RegistrationResult =
   | { ok: true; value: RegistrationFields }
   | { ok: false; fields: RegistrationFieldErrors };

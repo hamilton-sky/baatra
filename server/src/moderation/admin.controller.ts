@@ -59,11 +59,15 @@ export class AdminController {
     return new StreamableFile(bytes, { type });
   }
 
+  /** The page sends the `updatedAt` it showed, so a listing that was resubmitted since then answers 409. */
   @Post('listings/:id/approve')
   @HttpCode(HttpStatus.OK)
-  approve(@Param('id') id: string, @Req() request: AdminRequest): { id: string; status: string } {
+  approve(
+    @Param('id') id: string, @Req() request: AdminRequest, @Body() body: unknown,
+  ): { id: string; status: string } {
     const adminId = adminOf(request);
-    return decided(id, this.registry.approve(id, adminId, this.now()), 'approved');
+    const version = (body as { updatedAt?: unknown } | undefined)?.updatedAt;
+    return decided(id, this.registry.approve(id, adminId, this.now(), version), 'approved');
   }
 
   @Post('listings/:id/reject')
