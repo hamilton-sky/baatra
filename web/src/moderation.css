@@ -11,3 +11,9 @@
 .lm-submit { border-color: var(--teal); background: var(--teal); color: #fff; font-weight: 700; }
 .lm-submit:disabled { opacity: .7; cursor: default; }
 .lm-status { min-block-size: 1.5rem; margin-block-start: 1rem; color: #1d5a3f; font-weight: 700; }
+.lm-reason { margin-block-end: 1rem; padding: .75rem 1rem; border: 1px solid #a4001f; border-radius: .5rem; background: #fff5f3; }
+.lm-reason h2 { margin: 0 0 .25rem; color: #a4001f; font-size: 1rem; }
+.lm-reason p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lm-current-image { display: grid; gap: .25rem; margin: 0; }
+.lm-current-image img { max-inline-size: 100%; max-block-size: 16rem; }
+.lm-current-image figcaption { font-size: .875rem; }

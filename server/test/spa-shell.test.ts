@@ -23,12 +23,12 @@ async function start(t: TestContext) {
   return app.getUrl();
 }
 
-test('the shell is served for register, admin and listing paths', async (t) => {
+test('the shell is served for register, resubmit, admin and listing paths', async (t) => {
   const origin = await start(t);
   const home = await fetch(origin + '/');
   assert.equal(home.status, 200);
   const shell = await home.text();
-  for (const path of ['/register', '/admin', '/admin/review', '/listing/abc-123']) {
+  for (const path of ['/register', '/resubmit', '/admin', '/admin/review', '/listing/abc-123']) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get('content-type') ?? '', /^text\/html/, path);

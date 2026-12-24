@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { DirectoryOptions } from '../directory.service.js';
-import { Registry } from '../moderation/registry.js';
+import { Registry, type OutboxIntent } from '../moderation/registry.js';
 import type { NotificationChannel } from './channel.js';
 import { LocalCaptureChannel } from './local-capture.js';
 import { messageFor } from './messages.js';
@@ -13,6 +13,7 @@ const MAX_DELAY_MS = 15 * 60_000;
 @Injectable()
 export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly channel: NotificationChannel;
+  private readonly publicOrigin: string;
   private timer: NodeJS.Timeout | undefined;
   private running = false;
 
@@ -21,6 +22,7 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
     @Inject('DIRECTORY_OPTIONS') private readonly options: DirectoryOptions,
   ) {
     this.channel = new LocalCaptureChannel(registry, options);
+    this.publicOrigin = parsePublicUrl(options.publicUrl ?? 'http://127.0.0.1:3000');
   }
 
   onModuleInit(): void {
@@ -47,7 +49,8 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
       const now = this.options.now?.() ?? new Date();
       for (const intent of this.registry.due(now, BATCH)) {
         try {
-          await this.channel.send({ id: intent.id, to: intent.recipient, body: messageFor(intent.kind, intent.payload) });
+          const body = messageFor(intent.kind, intent.payload, this.resubmitLink(intent));
+          await this.channel.send({ id: intent.id, to: intent.recipient, body });
           this.registry.markSent(intent.id, now);
         } catch (error) {
           const attempt = intent.attempts + 1;
@@ -64,6 +67,22 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
       this.running = false;
     }
   }
+
+  // The token follows a #, which browsers never send, so it stays out of server logs and referrers.
+  private resubmitLink(intent: OutboxIntent): string | undefined {
+    if (intent.kind !== 'rejected') return undefined;
+    const token = this.registry.resubmitToken(intent.listingId);
+    return token && `${this.publicOrigin}/resubmit#${token}`;
+  }
+}
+
+/** The origin of a plain http(s) address. Anything more, such as a path or a password, stops the start. */
+function parsePublicUrl(text: string): string {
+  const url = URL.canParse(text) ? new URL(text) : undefined;
+  if (!url || !/^https?:$/.test(url.protocol) || url.href !== `${url.origin}/`) {
+    throw new Error('BAATRA_PUBLIC_URL is malformed: it must look like https://baatra.example');
+  }
+  return url.origin;
 }
 
 function errorText(error: unknown): string {

@@ -17,6 +17,12 @@ export interface RegistrationFields {
   fridayOffsetMinutes: (typeof OFFSETS)[number];
 }
 
+/** What the owner of a rejected listing gets with the private link. */
+export interface ResubmitListing extends RegistrationFields {
+  rejectionReason: string;
+  hasImage: boolean;
+}
+
 export type RegistrationFieldErrors = Partial<Record<keyof RegistrationFields, 'required' | 'invalid'>>;
 
 export interface ListingDetail {

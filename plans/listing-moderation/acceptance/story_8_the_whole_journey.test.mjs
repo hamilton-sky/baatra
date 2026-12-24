@@ -91,10 +91,12 @@ test('journey-browser', 'the owner registers two businesses, the admin approves 
 
       await until(() => outbox(dbFile, "status = 'sent'").length === 4, 'all four intents captured');
       const bodies = captured(dbFile).map(row => [row.recipient, row.body]).sort();
+      const link = bodies.map(([, body]) => body.match(/http:\/\/127\.0\.0\.1:3000\/resubmit#[A-Za-z0-9_-]{43}$/)?.[0]).find(Boolean);
+      assert.ok(link, 'the rejection message ends with a resubmit link');
       assert.deepEqual(bodies, [
         ['+972501230002', 'הרישום של "מאפיית מסע" אושר והעסק מופיע עכשיו בבאתרא.'],
         ['+972501230002', 'קיבלנו את הרישום של "מאפיית מסע". הוא בבדיקה ונעדכן אותך כשהבדיקה תסתיים.'],
-        ['+972501230004', 'הרישום של "סטודיו מסע" לא אושר. סיבה: חסרה כתובת מלאה'],
+        ['+972501230004', 'הרישום של "סטודיו מסע" לא אושר. סיבה: חסרה כתובת מלאה\nלתיקון ולשליחה מחדש: ' + link],
         ['+972501230004', 'קיבלנו את הרישום של "סטודיו מסע". הוא בבדיקה ונעדכן אותך כשהבדיקה תסתיים.'],
       ].sort());
       assert.ok(!captured(dbFile).some(row => [PHONE, '+972501230003'].includes(row.recipient)), 'no intent for a business phone');

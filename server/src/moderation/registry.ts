@@ -163,6 +163,57 @@ export class Registry {
     return this.decide(id, 'rejected', reason, adminId, now);
   }
 
+  /** The rejected listing that this resubmit token opens. */
+  byResubmitToken(token: string): StoredListing | undefined {
+    const row = this.db
+      .prepare(`${LISTING_SELECT} WHERE l.id = (SELECT listing_id FROM resubmit_tokens WHERE token = ?)`)
+      .get(token) as Row | undefined;
+    return row && toListing(row);
+  }
+
+  /** The token to put in a listing's rejection message; listings rejected before tokens existed have none. */
+  resubmitToken(listingId: string): string | undefined {
+    const row = this.db.prepare('SELECT token FROM resubmit_tokens WHERE listing_id = ?').get(listingId) as
+      { token: string } | undefined;
+    return row?.token;
+  }
+
+  /**
+   * Puts the token's listing back in the queue with the new fields, uses up the token and queues a
+   * `submitted` intent, in one transaction. Without a new image the stored one stays. Returns the
+   * listing id, or undefined when the token is not valid (any more).
+   */
+  resubmit(token: string, input: NewListing, image: StoredImage | null, now: Date): string | undefined {
+    const at = now.toISOString();
+    return immediate(this.db, () => {
+      const used = this.db.prepare('DELETE FROM resubmit_tokens WHERE token = ? RETURNING listing_id').get(token) as
+        { listing_id: string } | undefined;
+      if (!used) return undefined;
+      const id = used.listing_id;
+      this.db
+        .prepare(
+          `UPDATE listings SET business_name = ?, category = ?, city = ?, neighborhood = ?, phone = ?, hours_open = ?,
+             hours_close = ?, erev_shabbat_offset_minutes = ?, submitter_phone = ?, status = 'pending',
+             rejection_reason = NULL, reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
+           WHERE id = ?`,
+        )
+        .run(
+          input.name, input.category, input.city, input.neighborhood, input.phone, input.opens,
+          input.closes, input.fridayOffsetMinutes, input.submitterPhone, at, id,
+        );
+      if (image) {
+        this.db
+          .prepare(
+            `INSERT INTO listing_images (listing_id, content_type, bytes) VALUES (?, ?, ?)
+             ON CONFLICT (listing_id) DO UPDATE SET content_type = excluded.content_type, bytes = excluded.bytes`,
+          )
+          .run(id, image.type, image.bytes);
+      }
+      this.queue(id, 'submitted', input.submitterPhone, { name: input.name }, at);
+      return id;
+    });
+  }
+
   /** Pending intents whose next attempt time has come, oldest id first. */
   due(now: Date, limit: number): OutboxIntent[] {
     const rows = this.db
@@ -257,6 +308,11 @@ export class Registry {
         .run(status, reason, adminId, at, at, id);
       const payload = reason === null ? { name: row.business_name } : { name: row.business_name, reason };
       this.queue(id, status, row.submitter_phone, payload, at);
+      if (status === 'rejected') {
+        this.db
+          .prepare('INSERT INTO resubmit_tokens (listing_id, token, created_at) VALUES (?, ?, ?)')
+          .run(id, randomBytes(32).toString('base64url'), at);
+      }
       return 'ok';
     });
   }

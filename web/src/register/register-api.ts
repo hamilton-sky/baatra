@@ -18,18 +18,12 @@ function fieldErrors(value: unknown): RegistrationFieldErrors {
   return fields;
 }
 
-/** The server is the authority: every status it can answer maps to one outcome. */
-export async function submitListing(body: FormData): Promise<SubmitOutcome> {
-  let response: Response;
-  try {
-    response = await fetch('/api/listings', { method: 'POST', body });
-  } catch {
-    return { kind: 'failed' };
-  }
+/** The server is the authority: every status it can answer to a sent form maps to one outcome. */
+export async function readOutcome(response: Response, success: number): Promise<SubmitOutcome> {
   if (response.status !== 400) {
     // Chromium never completes an unread no-store response, so finish reading it.
     await response.text().catch(() => '');
-    if (response.status === 201) return { kind: 'created' };
+    if (response.status === success) return { kind: 'created' };
     if (response.status === 413) return { kind: 'image', problem: 'size' };
     if (response.status === 415) return { kind: 'image', problem: 'type' };
     return { kind: 'failed' };
@@ -38,4 +32,12 @@ export async function submitListing(body: FormData): Promise<SubmitOutcome> {
   const fields = fieldErrors(typeof data === 'object' && data !== null ? (data as { fields?: unknown }).fields : null);
   if (Object.keys(fields).length > 0) return { kind: 'fields', fields };
   return { kind: 'failed' };
+}
+
+export async function submitListing(body: FormData): Promise<SubmitOutcome> {
+  try {
+    return await readOutcome(await fetch('/api/listings', { method: 'POST', body }), 201);
+  } catch {
+    return { kind: 'failed' };
+  }
 }

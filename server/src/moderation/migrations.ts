@@ -49,6 +49,14 @@ const MIGRATIONS: readonly string[] = [
     captured_at TEXT NOT NULL
   );
   `,
+  // A row exists only while its listing is rejected.
+  `
+  CREATE TABLE resubmit_tokens (
+    listing_id TEXT PRIMARY KEY REFERENCES listings (id),
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Applies every step not yet recorded in `schema_migrations`, each in its own transaction. */

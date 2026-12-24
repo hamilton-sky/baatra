@@ -1,13 +1,16 @@
 import {
-  BadRequestException, Body, Catch, Controller, HttpException, HttpStatus, Inject, PayloadTooLargeException, Post, Req, Res,
-  UploadedFile, UseFilters, UseInterceptors, type ArgumentsHost, type ExceptionFilter,
+  BadRequestException, Body, Catch, Controller, Get, Header, HttpCode, HttpException, HttpStatus, Inject,
+  PayloadTooLargeException, Post, Req, Res, StreamableFile, UploadedFile, UseFilters, UseGuards, UseInterceptors, type ArgumentsHost, type ExceptionFilter,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { MAX_IMAGE_BYTES, validateRegistration, type RegistrationFieldErrors } from '../../../shared/moderation.js';
+import {
+  MAX_IMAGE_BYTES, validateRegistration, type RegistrationFieldErrors, type RegistrationFields, type ResubmitListing,
+} from '../../../shared/moderation.js';
 import { DirectoryDataError, loadDirectory } from '../directory.data.js';
 import type { DirectoryOptions } from '../directory.service.js';
 import { sanitizeImage } from './image.js';
 import { Registry, type StoredImage } from './registry.js';
+import { forbidden, ResubmitGuard, type ResubmitRequest } from './resubmit.guard.js';
 
 // @types/multer is not a dependency: only the parts of the uploaded file used here.
 interface UploadedImage {
@@ -20,7 +23,15 @@ interface Reply {
   status(code: number): { json(body: unknown): unknown };
 }
 
+interface FormRequest {
+  is(type: string): string | false | null;
+}
+
 const NO_STORE = 'no-store';
+
+const ImageUpload = FileInterceptor('image', {
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 12, fieldSize: 2048, parts: 14 },
+});
 
 function invalidRegistration(fields: RegistrationFieldErrors): never {
   throw new HttpException({ error: 'invalid_registration', fields }, HttpStatus.BAD_REQUEST);
@@ -49,16 +60,66 @@ export class RegistrationController {
 
   @Post('listings')
   @UseFilters(UploadLimitFilter)
-  @UseInterceptors(FileInterceptor('image', {
-    limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 12, fieldSize: 2048, parts: 14 },
-  }))
+  @UseInterceptors(ImageUpload)
   async register(
-    @Req() request: { is(type: string): string | false | null },
+    @Req() request: FormRequest,
     @Res({ passthrough: true }) response: Pick<Reply, 'setHeader'>,
     @Body() body: Record<string, unknown>,
     @UploadedFile() file?: UploadedImage,
   ): Promise<{ id: string; status: 'pending' }> {
     response.setHeader('Cache-Control', NO_STORE);
+    const { fields, image } = await this.readForm(request, body, file);
+    const id = this.registry.create(fields, image, this.now());
+    return { id, status: 'pending' };
+  }
+
+  @Get('resubmit')
+  @UseGuards(ResubmitGuard)
+  rejected(@Req() request: ResubmitRequest): ResubmitListing {
+    const { listing } = request.resubmit ?? forbidden();
+    return {
+      name: listing.name, category: listing.category as ResubmitListing['category'], city: listing.city,
+      neighborhood: listing.neighborhood, phone: listing.phone, submitterPhone: listing.submitterPhone,
+      opens: listing.opens, closes: listing.closes, fridayOffsetMinutes: listing.fridayOffsetMinutes,
+      rejectionReason: listing.rejectionReason ?? '', hasImage: listing.hasImage,
+    };
+  }
+
+  @Get('resubmit/image')
+  @UseGuards(ResubmitGuard)
+  @Header('X-Content-Type-Options', 'nosniff')
+  rejectedImage(@Req() request: ResubmitRequest): StreamableFile {
+    const { listing } = request.resubmit ?? forbidden();
+    const image = this.registry.image(listing.id);
+    if (!image) throw new HttpException({ error: 'not_found' }, HttpStatus.NOT_FOUND);
+    return new StreamableFile(image.bytes, { type: image.type });
+  }
+
+  @Post('resubmit')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(ResubmitGuard)
+  @UseFilters(UploadLimitFilter)
+  @UseInterceptors(ImageUpload)
+  async resubmit(
+    @Req() request: FormRequest & ResubmitRequest,
+    @Body() body: Record<string, unknown>,
+    @UploadedFile() file?: UploadedImage,
+  ): Promise<{ id: string; status: 'pending' }> {
+    const { token } = request.resubmit ?? forbidden();
+    const { fields, image } = await this.readForm(request, body, file);
+    // Another request may have used the token since the guard ran.
+    const id = this.registry.resubmit(token, fields, image, this.now()) ?? forbidden();
+    return { id, status: 'pending' };
+  }
+
+  private now(): Date {
+    return this.options.now?.() ?? new Date();
+  }
+
+  /** The checks of every sent form: answers 400, 413 or 415, or returns the clean fields and image. */
+  private async readForm(
+    request: FormRequest, body: Record<string, unknown>, file: UploadedImage | undefined,
+  ): Promise<{ fields: RegistrationFields; image: StoredImage | null }> {
     // Multer skips other content types, so a JSON body would otherwise reach validation.
     if (!request.is('multipart/form-data')) invalidRegistration({});
 
@@ -78,8 +139,7 @@ export class RegistrationController {
       }
       image = { type: clean.type, bytes: clean.bytes };
     }
-    const id = this.registry.create(result.value, image, this.options.now?.() ?? new Date());
-    return { id, status: 'pending' };
+    return { fields: result.value, image };
   }
 
   private async cityExists(city: string): Promise<boolean> {

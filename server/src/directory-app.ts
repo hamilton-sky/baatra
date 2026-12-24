@@ -38,6 +38,6 @@ export async function createDirectoryApp(options: DirectoryOptions): Promise<Nes
   // before listen() run after the static handler and ahead of Nest's controllers.
   const http = app.getHttpAdapter();
   const shell = (_request: unknown, response: { sendFile(path: string): void }) => response.sendFile(webDist + 'index.html');
-  for (const pattern of ['/register', '/admin{/*splat}', '/listing/:id']) http.get(pattern, shell);
+  for (const pattern of ['/register', '/resubmit', '/admin{/*splat}', '/listing/:id']) http.get(pattern, shell);
   return app;
 }

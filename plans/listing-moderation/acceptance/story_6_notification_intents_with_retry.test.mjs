@@ -11,7 +11,7 @@ const fast = {dispatchIntervalMs: 20};
 const byKind = (app, id) => Object.fromEntries(outbox(app.dbFile, 'listing_id = ?', id).map(row => [row.kind, row]));
 const bodyOf = (app, outboxId) => captured(app.dbFile).filter(c => c.outbox_id === outboxId);
 
-// Requirement: notify-intents Registering, approving and rejecting each add one notification intent addressed to the WhatsApp phone, captured by the local adapter within 60 seconds of the fixed clock, in Hebrew, with the rejection reason verbatim and no resubmit link, and no intent is addressed to the business phone.
+// Requirement: notify-intents Registering, approving and rejecting each add one notification intent addressed to the WhatsApp phone, captured by the local adapter within 60 seconds of the fixed clock, in Hebrew, with the rejection reason verbatim, a private resubmit link in the rejection message only (skywrights/plans/resubmit-listing-teammate.md, which replaces "no resubmit link"), and no intent is addressed to the business phone.
 test('notify-intents', 'registering, approving and rejecting each add one intent for the WhatsApp phone, captured in Hebrew with the exact texts', async () => {
   await withApp({options: fast}, async app => {
     const name = 'מאפיית התראות';
@@ -29,11 +29,14 @@ test('notify-intents', 'registering, approving and rejecting each add one intent
     assert.deepEqual(Object.keys(a).sort(), ['approved', 'submitted'], 'one submitted and one approved intent');
     assert.deepEqual(Object.keys(r).sort(), ['rejected', 'submitted'], 'one submitted and one rejected intent');
     assert.equal(outbox(app.dbFile).length, 4, 'exactly four intents in all');
+    const rejection = bodyOf(app, r.rejected.id)[0].body;
+    const link = rejection.match(/http:\/\/127\.0\.0\.1:3000\/resubmit#[A-Za-z0-9_-]{43}$/)?.[0];
+    assert.ok(link, 'the rejection message ends with a resubmit link: ' + rejection);
     const expected = [
       [a.submitted, `קיבלנו את הרישום של "${name}". הוא בבדיקה ונעדכן אותך כשהבדיקה תסתיים.`],
       [a.approved, `הרישום של "${name}" אושר והעסק מופיע עכשיו בבאתרא.`],
       [r.submitted, 'קיבלנו את הרישום של "עסק נדחה". הוא בבדיקה ונעדכן אותך כשהבדיקה תסתיים.'],
-      [r.rejected, `הרישום של "עסק נדחה" לא אושר. סיבה: ${reason}`],
+      [r.rejected, `הרישום של "עסק נדחה" לא אושר. סיבה: ${reason}\nלתיקון ולשליחה מחדש: ${link}`],
     ];
     for (const [intent, text] of expected) {
       assert.equal(intent.recipient, WHATSAPP, intent.kind + ' is addressed to the WhatsApp phone');
@@ -49,7 +52,10 @@ test('notify-intents', 'registering, approving and rejecting each add one intent
     assert.deepEqual(JSON.parse(a.approved.payload), {name});
     for (const intent of [...Object.values(a), ...Object.values(r)]) assert.notEqual(intent.recipient, PHONE, 'never the business phone');
     for (const row of captured(app.dbFile)) assert.notEqual(row.recipient, PHONE, 'nothing captured for the business phone');
-    assert.ok(!bodyOf(app, r.rejected.id)[0].body.match(/https?:|www\.|\/register|href/i), 'no resubmit link');
+    for (const intent of [a.submitted, a.approved, r.submitted]) {
+      assert.ok(!bodyOf(app, intent.id)[0].body.match(/https?:|www\.|\/register|\/resubmit|href/i), 'no link in the ' + intent.kind + ' message');
+    }
+    assert.equal(rejection.match(/https?:|www\.|\/register|href/gi).length, 1, 'exactly one link');
     assert.equal(captured(app.dbFile).length, 4);
   });
 });

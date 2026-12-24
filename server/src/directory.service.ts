@@ -13,6 +13,8 @@ export interface DirectoryOptions {
   admins?: string;
   notifyOutage?: () => boolean;
   dispatchIntervalMs?: number;
+  /** The address owners open, for the link in a rejection message. */
+  publicUrl?: string;
 }
 
 function invalidSearch(): never {
