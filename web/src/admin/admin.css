@@ -9,3 +9,7 @@
 .lm-fields dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .lm-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
 .lm-secondary { border-color: #a4001f; background: #fffdfa; color: #a4001f; }
+.lm-filter { margin-block-end: 1rem; }
+.lm-table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; }
+.lm-table th, .lm-table td { padding: .5rem; text-align: start; vertical-align: top; overflow-wrap: break-word; border-block-end: 1px solid var(--line); }
+.lm-table th { font-weight: 700; background: #e9eee2; }

@@ -56,6 +56,15 @@ const MIGRATIONS: readonly string[] = [
     token TEXT NOT NULL UNIQUE
   );
   `,
+  `
+  CREATE TABLE zero_result_searches (
+    id INTEGER PRIMARY KEY,
+    category TEXT,
+    city TEXT NOT NULL,
+    searched_at TEXT NOT NULL
+  );
+  CREATE INDEX zero_result_searches_city_category ON zero_result_searches (city, category);
+  `,
 ];
 
 /** Applies every step not yet recorded in `schema_migrations`, each in its own transaction. */

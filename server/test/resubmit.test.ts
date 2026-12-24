@@ -471,7 +471,7 @@ test('a database file from before the private links opens unchanged, with one ne
   Registry.open(file).close();
   const opened = dump();
   assert.deepEqual({ ...opened, schema_migrations: opened.schema_migrations?.slice(0, 1) }, before);
-  assert.deepEqual(opened.schema_migrations?.map(row => row.version), [1, 2]);
+  assert.deepEqual(opened.schema_migrations?.map(row => row.version), [1, 2, 3]);
   assert.equal(inFile(db => db.prepare('SELECT count(*) AS n FROM resubmit_links').get())?.n, 0);
   Registry.open(file).close();
   assert.deepEqual(dump(), opened);

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { categories, type Category, type City, type SearchResult } from '../../shared/discovery';
 import { CategoryIcon, categoryLabels } from './categories';
 import { Results } from './Results';
 import { getCities, searchDirectory } from './discovery-api';
 
 const cityStorageKey = 'baatra.city';
+const typingPauseMs = 500;
 
 function restoreCity(cities: City[]) {
   try {
@@ -89,6 +90,8 @@ export function App() {
   const [search, setSearch] = useState<SearchLoad>();
   const q = keyword.trim();
   const key = JSON.stringify([city, category, q, openNow, searchAttempt]);
+  const choices = JSON.stringify([city, category, openNow, searchAttempt]);
+  const lastChoices = useRef('');
 
   useEffect(() => {
     const request = new AbortController();
@@ -103,17 +106,28 @@ export function App() {
   }, [cityAttempt]);
 
   useEffect(() => {
+    // The server stores every search that finds nothing, so a word is searched when the typing pauses, not at each letter.
+    const onlyTyped = choices === lastChoices.current;
+    lastChoices.current = choices;
     if (!city) return;
     const request = new AbortController();
     // Clear any previous result for this key when a user revisits a filter combination.
     setSearch({ state: 'loading', key });
-    searchDirectory({ city, category, q, openNow }, request.signal).then(data => {
-      if (!request.signal.aborted) setSearch({ state: 'ready', key, data });
-    }, () => {
-      if (!request.signal.aborted) setSearch({ state: 'error', key });
-    });
-    return () => request.abort();
-  }, [city, category, q, openNow, key]);
+    const send = () => {
+      searchDirectory({ city, category, q, openNow }, request.signal).then(data => {
+        if (!request.signal.aborted) setSearch({ state: 'ready', key, data });
+      }, () => {
+        if (!request.signal.aborted) setSearch({ state: 'error', key });
+      });
+    };
+    let pause: ReturnType<typeof setTimeout> | undefined;
+    if (onlyTyped) pause = setTimeout(send, typingPauseMs);
+    else send();
+    return () => {
+      clearTimeout(pause);
+      request.abort();
+    };
+  }, [city, category, q, openNow, key, choices]);
 
   const current = city && search?.key === key ? search : undefined;
   const listings = current?.state === 'ready' ? current.data : undefined;
