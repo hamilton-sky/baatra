@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { DirectoryOptions } from '../directory.service.js';
-import { Registry } from '../moderation/registry.js';
+import { Registry, type OutboxIntent } from '../moderation/registry.js';
 import type { NotificationChannel } from './channel.js';
 import { LocalCaptureChannel } from './local-capture.js';
 import { messageFor } from './messages.js';
@@ -47,7 +47,8 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
       const now = this.options.now?.() ?? new Date();
       for (const intent of this.registry.due(now, BATCH)) {
         try {
-          await this.channel.send({ id: intent.id, to: intent.recipient, body: messageFor(intent.kind, intent.payload) });
+          const body = messageFor(intent.kind, intent.payload, await this.resubmitLink(intent));
+          await this.channel.send({ id: intent.id, to: intent.recipient, body });
           this.registry.markSent(intent.id, now);
         } catch (error) {
           const attempt = intent.attempts + 1;
@@ -63,6 +64,17 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.running = false;
     }
+  }
+
+  /** Put together only now, so the stored intent holds no code. The code comes after the `#`, which browsers don't send. */
+  private async resubmitLink(intent: OutboxIntent): Promise<string | undefined> {
+    const code = intent.kind === 'rejected' ? this.registry.resubmitCode(intent.listingId) : undefined;
+    if (!code) return undefined;
+    const { publicUrl } = this.options;
+    const address = typeof publicUrl === 'function' ? await publicUrl() : publicUrl;
+    // A message without its link would leave the owner stuck, so this attempt fails and is tried again.
+    if (!address) throw new Error('the public address is unknown');
+    return `${address}/resubmit#${code}`;
   }
 }
 

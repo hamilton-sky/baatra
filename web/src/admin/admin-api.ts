@@ -77,8 +77,11 @@ export function getImage(token: string, id: string): Promise<Result<string>> {
   return request(token, `${listingPath(id)}/image`, async response => URL.createObjectURL(await response.blob()));
 }
 
-export function approveListing(token: string, id: string): Promise<Result<undefined>> {
-  return request(token, `${listingPath(id)}/approve`, nothing, { method: 'POST' });
+/** `updatedAt` names the version the admin saw: the server answers 409 when the owner has changed it since. */
+export function approveListing(token: string, id: string, updatedAt: string): Promise<Result<undefined>> {
+  return request(token, `${listingPath(id)}/approve`, nothing, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ updatedAt }),
+  });
 }
 
 export function rejectListing(token: string, id: string, reason: string): Promise<Result<undefined>> {
