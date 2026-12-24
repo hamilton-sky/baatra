@@ -245,12 +245,13 @@ test('zero-results: a database file from before this change keeps its rows, and 
 
   NewRegistry.open(dbFile).close();
   const opened = dump(dbFile);
-  const { schema, schema_migrations: versions, zero_result_searches: searches, ...rows } = opened;
+  const { schema, schema_migrations: versions, zero_result_searches: searches, resubmit_links: links, ...rows } = opened;
   assert.deepEqual(rows, oldRows);
   assert.deepEqual(searches, []);
-  assert.deepEqual(versions?.map(({ version }) => version), [1, 2]);
+  assert.deepEqual(links, []);
+  assert.deepEqual(versions?.map(({ version }) => version), [1, 2, 3]);
   assert.deepEqual(versions?.[0], oldVersions?.[0]);
-  assert.deepEqual(schema?.filter(({ tbl_name }) => tbl_name !== 'zero_result_searches'), oldSchema);
+  assert.deepEqual(schema?.filter(({ tbl_name }) => tbl_name !== 'zero_result_searches' && tbl_name !== 'resubmit_links'), oldSchema);
 
   NewRegistry.open(dbFile).close();
   assert.deepEqual(dump(dbFile), opened, 'a second start changes nothing');

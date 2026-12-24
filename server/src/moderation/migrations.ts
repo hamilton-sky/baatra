@@ -49,6 +49,13 @@ const MIGRATIONS: readonly string[] = [
     captured_at TEXT NOT NULL
   );
   `,
+  // A row is a private link that still works: a rejection adds it, a resubmission deletes it.
+  `
+  CREATE TABLE resubmit_links (
+    listing_id TEXT PRIMARY KEY REFERENCES listings (id),
+    token TEXT NOT NULL UNIQUE
+  );
+  `,
   `
   CREATE TABLE zero_result_searches (
     id INTEGER PRIMARY KEY,

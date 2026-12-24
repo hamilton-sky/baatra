@@ -96,7 +96,7 @@ test('registry applies migrations once and keeps rows across reopen', async () =
     second.close();
     const reader = new DatabaseSync(file, { readOnly: true });
     try {
-      assert.equal(count(reader, 'schema_migrations'), 2);
+      assert.equal(count(reader, 'schema_migrations'), 3);
       assert.equal(count(reader, 'listings'), 1);
     } finally {
       reader.close();

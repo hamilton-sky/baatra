@@ -116,7 +116,7 @@ function Detail({ token, id, onRefused, onDecided, onConflict }: {
             {reasonMissing && <p id="lm-reason-error" className="lm-error" role="alert">{text.reasonRequired}</p>}
           </div>
           <div className="lm-actions">
-            <button type="button" className="lm-submit" disabled={busy} onClick={() => void decide(approveListing(token, id), text.approved)}>{text.approve}</button>
+            <button type="button" className="lm-submit" disabled={busy} onClick={() => void decide(approveListing(token, id, listing.updatedAt), text.approved)}>{text.approve}</button>
             <button type="button" className="lm-submit lm-secondary" disabled={busy} onClick={rejectWithReason}>{text.reject}</button>
           </div>
         </>

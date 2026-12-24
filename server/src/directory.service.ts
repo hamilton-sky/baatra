@@ -13,6 +13,8 @@ export interface DirectoryOptions {
   admins?: string;
   notifyOutage?: () => boolean;
   dispatchIntervalMs?: number;
+  /** What the links in messages start with. Unset means the address this server listens on. */
+  publicUrl?: string | (() => Promise<string>);
 }
 
 function invalidSearch(): never {

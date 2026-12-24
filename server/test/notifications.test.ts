@@ -23,6 +23,7 @@ type Options = {
   admins?: string;
   notifyOutage?: () => boolean;
   dispatchIntervalMs?: number;
+  publicUrl?: string;
 };
 type Dispatcher = { runDue(): Promise<void> };
 type App = { listen(port: number, host: string): Promise<unknown>; close(): Promise<void> };
@@ -82,6 +83,7 @@ async function setup(t: TestContext, extra: Partial<Options> = {}) {
     now: () => clock,
     notifyOutage: () => down,
     dispatchIntervalMs: 0,
+    publicUrl: 'https://baatra.example',
     ...extra,
   };
   return {

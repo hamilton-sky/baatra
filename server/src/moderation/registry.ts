@@ -58,6 +58,12 @@ function newId(prefix: string): string {
   return `${prefix}-${randomBytes(8).toString('hex')}`;
 }
 
+// `updated_at` is also the version that an admin approves, so every change gets a later one, even
+// when the clock gives the same time twice or steps back.
+function nextVersion(previous: string, now: Date): string {
+  return new Date(Math.max(now.getTime(), Date.parse(previous) + 1)).toISOString();
+}
+
 let lastOutboxMs = 0;
 let lastOutboxSeq = 0;
 
@@ -127,14 +133,55 @@ export class Registry {
           id, input.name, input.category, input.city, input.neighborhood, input.phone,
           input.opens, input.closes, input.fridayOffsetMinutes, input.submitterPhone, at, at,
         );
-      if (image) {
-        this.db
-          .prepare('INSERT INTO listing_images (listing_id, content_type, bytes) VALUES (?, ?, ?)')
-          .run(id, image.type, image.bytes);
-      }
+      if (image) this.addImage(id, image);
       this.queue(id, 'submitted', input.submitterPhone, { name: input.name }, at);
     });
     return id;
+  }
+
+  /**
+   * Gives the rejected listing behind a private link its corrected values and puts it back in the
+   * queue, at its first submission time. Without a new `image` the old one stays, and `null` removes it.
+   * The code is checked and used up in one transaction, so it works once. False means it isn't valid.
+   */
+  resubmit(code: string, input: NewListing, image: StoredImage | null | undefined, now: Date): boolean {
+    return immediate(this.db, () => {
+      const rejected = this.rejectedByCode(code);
+      if (!rejected) return false;
+      const { id } = rejected;
+      this.db
+        .prepare(
+          `UPDATE listings SET business_name = ?, category = ?, city = ?, neighborhood = ?, phone = ?, hours_open = ?,
+             hours_close = ?, erev_shabbat_offset_minutes = ?, submitter_phone = ?, status = 'pending', updated_at = ?
+           WHERE id = ?`,
+        )
+        .run(
+          input.name, input.category, input.city, input.neighborhood, input.phone, input.opens,
+          input.closes, input.fridayOffsetMinutes, input.submitterPhone, nextVersion(rejected.updatedAt, now), id,
+        );
+      if (image !== undefined) this.db.prepare('DELETE FROM listing_images WHERE listing_id = ?').run(id);
+      if (image) this.addImage(id, image);
+      this.db.prepare('DELETE FROM resubmit_links WHERE listing_id = ?').run(id);
+      this.queue(id, 'submitted', input.submitterPhone, { name: input.name }, now.toISOString());
+      return true;
+    });
+  }
+
+  /** The listing that a private link opens, while the link still works. */
+  rejectedByCode(code: string): StoredListing | undefined {
+    const row = this.db
+      .prepare(
+        `${LISTING_SELECT} JOIN resubmit_links r ON r.listing_id = l.id WHERE r.token = ? AND l.status = 'rejected'`,
+      )
+      .get(code) as Row | undefined;
+    return row && toListing(row);
+  }
+
+  /** The code of a listing's private link. A listing that was rejected before links existed has none. */
+  resubmitCode(id: string): string | undefined {
+    const row = this.db.prepare('SELECT token FROM resubmit_links WHERE listing_id = ?').get(id) as
+      { token: string } | undefined;
+    return row?.token;
   }
 
   get(id: string): StoredListing | undefined {
@@ -157,8 +204,9 @@ export class Registry {
     return row && { type: row.content_type, bytes: Buffer.from(row.bytes) };
   }
 
-  approve(id: string, adminId: string, now: Date): Decision {
-    return this.decide(id, 'approved', null, adminId, now);
+  /** With a `version`, the `updatedAt` the admin saw, a listing that changed since then is not approved. */
+  approve(id: string, adminId: string, now: Date, version?: unknown): Decision {
+    return this.decide(id, 'approved', null, adminId, now, version);
   }
 
   reject(id: string, reason: string, adminId: string, now: Date): Decision {
@@ -245,6 +293,12 @@ export class Registry {
     return rows.map(toListing);
   }
 
+  private addImage(listingId: string, image: StoredImage): void {
+    this.db
+      .prepare('INSERT INTO listing_images (listing_id, content_type, bytes) VALUES (?, ?, ?)')
+      .run(listingId, image.type, image.bytes);
+  }
+
   private queue(
     listingId: string,
     kind: OutboxIntent['kind'],
@@ -266,20 +320,28 @@ export class Registry {
     reason: string | null,
     adminId: string,
     now: Date,
+    version?: unknown,
   ): Decision {
     const at = now.toISOString();
     return immediate(this.db, () => {
       const row = this.db
-        .prepare('SELECT status, business_name, submitter_phone FROM listings WHERE id = ?')
-        .get(id) as { status: ListingStatus; business_name: string; submitter_phone: string } | undefined;
+        .prepare('SELECT status, business_name, submitter_phone, updated_at FROM listings WHERE id = ?')
+        .get(id) as
+          { status: ListingStatus; business_name: string; submitter_phone: string; updated_at: string } | undefined;
       if (!row) return 'not_found';
       if (row.status !== 'pending') return 'not_pending';
+      if (version !== undefined && version !== row.updated_at) return 'not_pending';
       this.db
         .prepare(
           `UPDATE listings SET status = ?, rejection_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
            WHERE id = ?`,
         )
-        .run(status, reason, adminId, at, at, id);
+        .run(status, reason, adminId, at, nextVersion(row.updated_at, now), id);
+      if (status === 'rejected') {
+        this.db
+          .prepare('INSERT INTO resubmit_links (listing_id, token) VALUES (?, ?)')
+          .run(id, randomBytes(32).toString('hex'));
+      }
       const payload = reason === null ? { name: row.business_name } : { name: row.business_name, reason };
       this.queue(id, status, row.submitter_phone, payload, at);
       return 'ok';

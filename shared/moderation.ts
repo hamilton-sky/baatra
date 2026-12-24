@@ -56,6 +56,12 @@ export interface AdminListing extends AdminQueueItem {
   imageUrl: string | null;
 }
 
+/** What the private link in a rejection message shows its owner. */
+export interface RejectedListing extends RegistrationFields {
+  rejectionReason: string;
+  hasImage: boolean;
+}
+
 /** How many searches for a category in a city found nothing. The category is null when none was chosen. */
 export interface ZeroResultItem {
   category: Category | null;
