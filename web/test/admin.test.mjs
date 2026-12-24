@@ -311,7 +311,12 @@ test('admin page cannot approve a listing that the owner resubmitted after the a
     directoryFile: fileURLToPath(new URL('../../server/data/directory.json', import.meta.url)), dbFile, dispatchIntervalMs: 0,
     admins: 'reviewer:' + createHash('sha256').update(TOKEN).digest('hex'),
   });
-  t.after(() => app.close());
+  let browser;
+  // The browser closes first: a connection that it opened and never used would keep the server from closing.
+  t.after(async () => {
+    await browser?.close();
+    await app.close();
+  });
   await app.listen(0, '127.0.0.1');
   const origin = await app.getUrl();
   const send = (path, body, bearer) => fetch(origin + path, {
@@ -325,8 +330,7 @@ test('admin page cannot approve a listing that the owner resubmitted after the a
   };
   const { id } = await (await send('/api/listings', form('עסק ישן'))).json();
 
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
   await page.goto(origin + '/admin/review');
   await signIn(page);

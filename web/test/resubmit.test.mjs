@@ -36,13 +36,17 @@ async function start(t) {
   const app = await createDirectoryApp({
     directoryFile, dbFile, dispatchIntervalMs: 20, admins: 'reviewer:' + createHash('sha256').update(TOKEN).digest('hex'),
   });
-  t.after(() => app.close());
+  let browser;
+  // The browser closes first: a connection that it opened and never used would keep the server from closing.
+  t.after(async () => {
+    await browser?.close();
+    await app.close();
+  });
   const received = [];
   app.getHttpServer().on('request', request => received.push([request.url, request.headers.referer].join(' ')));
   await app.listen(0, '127.0.0.1');
   const origin = await app.getUrl();
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const page = await context.newPage();
 
