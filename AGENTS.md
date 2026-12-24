@@ -17,5 +17,5 @@ Ask the person about scope, cost, secrets and anything outside this repo.
 None of these fits? `skywrights search WORDS`, 1 to 3 words for the kind of problem.
 Finished? `skywrights check`
 
-No `skywrights` command here? Use `uvx skywrights@1.0.0` instead.
+No `skywrights` command here? Use `uvx skywrights@1.0.1` instead.
 <!-- skywrights: end -->

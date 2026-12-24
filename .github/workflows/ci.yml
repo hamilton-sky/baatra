@@ -42,4 +42,4 @@ jobs:
           node .github/check-results.mjs "$RUNNER_TEMP/tests.log" "$RUNNER_TEMP/acceptance.log"
       - name: Compare the old and new tests
         if: github.event_name == 'pull_request'
-        run: pipx run skywrights==1.0.0 check --tests
+        run: pipx run skywrights==1.0.1 check --tests
