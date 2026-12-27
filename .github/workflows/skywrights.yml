@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: npm install --global @anthropic-ai/claude-code@2.1.357
-      - run: pipx run skywrights==1.0.0 check --decide
+      - run: pipx run --spec git+https://github.com/hamilton-sky/skywrights@17563f9c4443a1b2e22a10bdaf0375068d110fa4 skywrights check --decide
         env:
           GH_TOKEN: ${{ github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
