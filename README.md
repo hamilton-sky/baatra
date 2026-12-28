@@ -12,7 +12,7 @@ npm test
 npm start
 ```
 
-Open [localhost:3000](http://127.0.0.1:3000/) after the server starts. The same loopback server serves the page and the API. Set `PORT=0` to let the OS select a port and use the URL printed by the server. The focused browser suite is `npm run test:web`.
+Open [localhost:3000](http://127.0.0.1:3000/) after the server starts. The same loopback server serves the page and the API. Set `PORT=0` to let the OS select a port and use the URL printed by the server. The focused browser suite is `npm run test:web`, and `npm run test:server` runs only the server tests.
 
 ## Local directory data
 
